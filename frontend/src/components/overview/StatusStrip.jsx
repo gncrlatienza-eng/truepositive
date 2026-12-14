@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { cx } from "@/utils/cx";
 
 const DOT_TONE = {
@@ -20,7 +21,10 @@ function agoLabel(iso, nowMs) {
 // Pipeline health in one line: are events arriving, how many agents are
 // online (opens the Agents drill-down), and the live rate. The dot pulses
 // once per real batch, not on a loop, so the motion means something.
-export function StatusStrip({ banner, onOpenAgents }) {
+//
+// `offline` (every agent offline after setup was done): the strip itself
+// says so, with what to do, replacing the separate page-level banner.
+export function StatusStrip({ banner, onOpenAgents, offline = false }) {
   const flowing = banner.events_flowing;
   const agentsTone =
     banner.agents_total === 0
@@ -51,20 +55,34 @@ export function StatusStrip({ banner, onOpenAgents }) {
   }, []);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-border-table bg-background-secondary-default px-4 py-3">
-      <span
-        className={cx(
-          "flex items-center gap-2 text-body-medium",
-          flowing ? "text-status-lime-text" : "text-status-orange-text",
-        )}
-      >
+    <div
+      className={cx(
+        "flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border px-4 py-3",
+        offline
+          ? "border-status-rose-text/40 bg-status-rose-background"
+          : "border-border-table bg-background-secondary-default",
+      )}
+    >
+      {offline ? (
+        <span className="flex items-center gap-2 text-body-medium text-status-rose-text">
+          <span className={cx("size-2 rounded-full", DOT_TONE.bad)} aria-hidden="true" />
+          Agent offline
+        </span>
+      ) : (
         <span
-          className={cx("size-2 rounded-full", beat && "tp-pulse-once", DOT_TONE[flowing ? "ok" : "warn"])}
-          style={{ "--tp-pulse-color": "currentColor" }}
-          aria-hidden="true"
-        />
-        {flowing ? "Events flowing" : "No recent events"}
-      </span>
+          className={cx(
+            "flex items-center gap-2 text-body-medium",
+            flowing ? "text-status-lime-text" : "text-status-orange-text",
+          )}
+        >
+          <span
+            className={cx("size-2 rounded-full", beat && "tp-pulse-once", DOT_TONE[flowing ? "ok" : "warn"])}
+            style={{ "--tp-pulse-color": "currentColor" }}
+            aria-hidden="true"
+          />
+          {flowing ? "Events flowing" : "No recent events"}
+        </span>
+      )}
 
       <span className="h-4 w-px bg-separator-border" aria-hidden="true" />
 
@@ -80,12 +98,27 @@ export function StatusStrip({ banner, onOpenAgents }) {
         </span>
       </button>
 
-      <span
-        className="ms-auto text-body-regular text-text-secondary tabular-nums"
-        title="Average over the last 5 minutes, counted when logs reach the server"
-      >
-        {banner.events_per_min.toFixed(0)} events/min · {agoLabel(banner.last_received_at, nowMs)}
-      </span>
+      {offline ? (
+        <span className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-body-regular text-text-secondary">
+          <span>
+            Showing data up to the last batch ({agoLabel(banner.last_received_at, nowMs).replace("last batch ", "")}).
+            Relaunch the agent on its host to resume.
+          </span>
+          <Link
+            to="/settings"
+            className="rounded-md text-body-medium text-accent-400 no-underline outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            Settings
+          </Link>
+        </span>
+      ) : (
+        <span
+          className="ms-auto text-body-regular text-text-secondary tabular-nums"
+          title="Average over the last 5 minutes, counted when logs reach the server"
+        >
+          {banner.events_per_min.toFixed(0)} events/min · {agoLabel(banner.last_received_at, nowMs)}
+        </span>
+      )}
     </div>
   );
 }

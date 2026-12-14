@@ -12,9 +12,32 @@ function pointLabel(p) {
 // follow the dataviz specs: columns at most 24px wide with a 4px rounded
 // top and a square base, a solid hairline grid, readable axis text, and a
 // per-column tooltip. `points`: [{ hour_label, bucket_start, count }].
+// Draws the peak column's count just above it, in text colour (never the
+// series colour). Reads `options.plugins.tpPeakLabel = { index }`.
+const peakLabelPlugin = {
+  id: "tpPeakLabel",
+  afterDatasetsDraw(chart) {
+    const opts = chart.options.plugins?.tpPeakLabel;
+    if (!opts || opts.index < 0) return;
+    const bar = chart.getDatasetMeta(0).data[opts.index];
+    const value = chart.data.datasets[0].data[opts.index];
+    if (!bar) return;
+    const { ctx } = chart;
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillStyle = theme.color.text;
+    ctx.font = `600 12px ${theme.font.body}`;
+    ctx.fillText(String(value), bar.x, bar.y - 4);
+    ctx.restore();
+  },
+};
+
 // Columns are a softened accent (60%) so a full day of them doesn't read as
 // a wall of saturated blocks; the hovered column goes to the full accent.
-export function HourColumns({ points, color = "rgba(0, 212, 255, 0.6)", height = 260 }) {
+// `highlightPeak` draws the busiest column in the full accent with its
+// count labelled, giving the chart one focal point.
+export function HourColumns({ points, color = "rgba(0, 212, 255, 0.6)", height = 260, highlightPeak = false }) {
   if (!points || points.length === 0) {
     return (
       <div style={{ height, display: "flex", alignItems: "center", fontSize: 13, color: theme.color.textMuted }}>
@@ -23,12 +46,16 @@ export function HourColumns({ points, color = "rgba(0, 212, 255, 0.6)", height =
     );
   }
 
+  const counts = points.map((p) => p.count);
+  const peak = Math.max(...counts);
+  const peakIndex = highlightPeak && peak > 0 ? counts.indexOf(peak) : -1;
+
   const data = {
     labels: points.map(pointLabel),
     datasets: [
       {
-        data: points.map((p) => p.count),
-        backgroundColor: color,
+        data: counts,
+        backgroundColor: counts.map((_, i) => (i === peakIndex ? theme.color.accent : color)),
         hoverBackgroundColor: theme.color.accent,
         borderRadius: { topLeft: 4, topRight: 4 },
         borderSkipped: "bottom",
@@ -59,8 +86,11 @@ export function HourColumns({ points, color = "rgba(0, 212, 255, 0.6)", height =
         ticks: { ...axisText, precision: 0, maxTicksLimit: 4 },
       },
     },
+    // Headroom so the peak label never clips at the top edge.
+    layout: { padding: { top: peakIndex >= 0 ? 18 : 0 } },
     plugins: {
       legend: { display: false },
+      tpPeakLabel: { index: peakIndex },
       tooltip: {
         enabled: false,
         external: externalTooltipHandler,
@@ -76,7 +106,7 @@ export function HourColumns({ points, color = "rgba(0, 212, 255, 0.6)", height =
 
   return (
     <div style={{ height, width: "100%", minWidth: 0 }}>
-      <Bar data={data} options={options} />
+      <Bar data={data} options={options} plugins={[peakLabelPlugin]} />
     </div>
   );
 }

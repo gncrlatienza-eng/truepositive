@@ -1,8 +1,9 @@
 import { cx } from "@/utils/cx";
 
 // Card shell for the Overview (UI overhaul, phase 2): BoardUI surface and
-// border tokens, a headline-size title, and an optional action on the right.
-export function OverviewCard({ title, action, className, bodyClassName, children, ...rest }) {
+// border tokens, a headline-size title, an optional muted note beside it
+// ("Last data 15m ago" while agents are offline), and an optional action.
+export function OverviewCard({ title, note, action, className, bodyClassName, children, ...rest }) {
   return (
     <section
       className={cx(
@@ -11,9 +12,12 @@ export function OverviewCard({ title, action, className, bodyClassName, children
       )}
       {...rest}
     >
-      {(title || action) && (
+      {(title || action || note) && (
         <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-          {title && <h2 className="text-headline-medium text-text-primary">{title}</h2>}
+          <div className="flex min-w-0 items-baseline gap-3">
+            {title && <h2 className="text-headline-medium text-text-primary">{title}</h2>}
+            {note && <span className="truncate text-body-2-regular text-text-tertiary">{note}</span>}
+          </div>
           {action}
         </header>
       )}

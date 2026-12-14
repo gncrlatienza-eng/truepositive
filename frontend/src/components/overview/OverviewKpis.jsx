@@ -1,16 +1,12 @@
 import { Activity, Bell, Gauge, ShieldAlert } from "lucide-react";
 import { StatCards } from "@/components/application/dashboard/stat-cards";
 import { formatLocalHour } from "../../utils/time";
+import { changeText } from "./format";
 
 // More open alerts, critical alerts or risk is bad news, so a rise reads
 // rose and a fall lime. Event volume is neither good nor bad: neutral.
 const BAD_WHEN_RISING = new Set(["alerts", "critical", "risk"]);
 const ICONS = { events: Activity, alerts: Bell, critical: ShieldAlert, risk: Gauge };
-
-function deltaText(delta) {
-  if (delta == null) return "0%";
-  return `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta)}%`;
-}
 
 function deltaColor(kpi) {
   if (kpi.delta == null || kpi.delta === 0 || !BAD_WHEN_RISING.has(kpi.key)) return "neutral";
@@ -26,7 +22,7 @@ export function OverviewKpis({ kpis, onSelect }) {
     icon: ICONS[kpi.key] ?? Activity,
     label: kpi.label,
     value: String(kpi.value),
-    delta: deltaText(kpi.delta),
+    delta: changeText(kpi.delta, kpi.value),
     deltaColor: deltaColor(kpi),
     series: (kpi.sparkline ?? []).map((p) => p.count),
     seriesLabels: (kpi.sparkline ?? []).map((p) => formatLocalHour(p.bucket_start) ?? p.hour_label),

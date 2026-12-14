@@ -3,9 +3,9 @@ import { OverviewCard } from "./OverviewCard";
 
 // Which detection rules fire most: one BoardUI meter per rule (its share of
 // alerts), each a button that opens the rule's drill-down.
-export function TopRulesCard({ rows, onSelect }) {
+export function TopRulesCard({ rows, onSelect, note }) {
   return (
-    <OverviewCard title="Top alert types" className="h-full">
+    <OverviewCard title="Top alert types" note={note} className="h-full">
       {rows.length === 0 ? (
         <p className="px-5 pt-2 pb-6 text-body-regular text-text-tertiary">No alerts in this window.</p>
       ) : (

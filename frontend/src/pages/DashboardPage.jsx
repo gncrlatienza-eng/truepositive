@@ -4,7 +4,6 @@ import { useScope } from "../context/ScopeContext";
 import { SetupLockOverlay } from "../components/common/SetupLockOverlay";
 import { Button } from "@/components/base/buttons/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
-import { cx } from "@/utils/cx";
 import { TimeWindowControl } from "../components/overview/TimeWindowControl";
 import { StatusStrip } from "../components/overview/StatusStrip";
 import { CriticalCallout } from "../components/overview/CriticalCallout";
@@ -14,6 +13,8 @@ import { SeverityCard } from "../components/overview/SeverityCard";
 import { TopRulesCard } from "../components/overview/TopRulesCard";
 import { AlertTable } from "../components/overview/AlertTable";
 import { TopSourcesTable } from "../components/overview/TopSourcesTable";
+import { OverviewAlertModal } from "../components/overview/OverviewAlertModal";
+import { ageText } from "../components/overview/format";
 import MetricPanel from "../components/dashboard/MetricPanel";
 
 // Overview, rebuilt on BoardUI components (UI overhaul, phase 2). The data
@@ -56,6 +57,7 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [openPanel, setOpenPanel] = useState(null);
+  const [openAlertId, setOpenAlertId] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -128,37 +130,41 @@ export default function DashboardPage() {
   const criticalCount = Number(summary.kpis.find((k) => k.key === "critical")?.value || 0);
 
   return (
-    <SetupLockOverlay>
-      {({ agentOfflineOnly }) => (
-        <div className="bui-scope flex min-h-0 flex-1 overflow-hidden" style={{ animation: "tp-fade 200ms ease-out" }}>
-          <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-            <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-separator-border px-6 pt-6 pb-5">
-              <div className="min-w-0">
-                <h1 className="text-title-1-semibold text-text-primary">Detection posture</h1>
-                <p className="mt-1 text-body-regular text-text-secondary">
-                  What your agents reported in the last {timeWindow}.
-                </p>
-              </div>
-              <TimeWindowControl value={timeWindow} onChange={setTimeWindow} />
-            </header>
+    <SetupLockOverlay hideOfflineBanner>
+      {({ agentOfflineOnly }) => {
+        // While agents are offline the data is real but stale: colours stay
+        // true and each card says how old its data is (the status strip
+        // carries the offline message itself).
+        const age = agentOfflineOnly ? ageText(summary.banner.last_received_at) : null;
+        const note = age ? `Last data ${age}` : undefined;
+        return (
+          <div
+            className="bui-scope flex min-h-0 flex-1 overflow-hidden"
+            style={{ animation: "tp-fade 200ms ease-out" }}
+          >
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+              <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-separator-border px-6 pt-6 pb-5">
+                <div className="min-w-0">
+                  <h1 className="text-title-1-semibold text-text-primary">Detection posture</h1>
+                  <p className="mt-1 text-body-regular text-text-secondary">
+                    What your agents reported in the last {timeWindow}.
+                  </p>
+                </div>
+                <TimeWindowControl value={timeWindow} onChange={setTimeWindow} />
+              </header>
 
-            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-5 pb-8">
-              <StatusStrip banner={summary.banner} onOpenAgents={() => setOpenPanel({ type: "agents" })} />
-              <CriticalCallout
-                criticalCount={criticalCount}
-                agentId={scopedAgentId}
-                onOpen={() => setOpenPanel({ type: "critical" })}
-              />
+              <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-5 pb-8 *:shrink-0">
+                <StatusStrip
+                  banner={summary.banner}
+                  offline={agentOfflineOnly}
+                  onOpenAgents={() => setOpenPanel({ type: "agents" })}
+                />
+                <CriticalCallout
+                  criticalCount={criticalCount}
+                  agentId={scopedAgentId}
+                  onOpen={() => setOpenPanel({ type: "critical" })}
+                />
 
-              {/* Everything below the status lines is stale while the agent is
-                  offline, so it is dimmed (still interactive: the drill-downs
-                  show real history for the window). */}
-              <div
-                className={cx(
-                  "flex flex-col gap-4 transition-[opacity,filter] duration-200 ease-out",
-                  agentOfflineOnly && "tp-agent-offline opacity-55 grayscale-[65%]",
-                )}
-              >
                 <OverviewKpis
                   kpis={summary.kpis.filter((k) => k.key !== "ingestion")}
                   onSelect={(key) => setOpenPanel({ type: KPI_PANEL_TYPES[key] || key })}
@@ -168,31 +174,37 @@ export default function DashboardPage() {
                   kpi={summary.kpis.find((k) => k.key === "events")}
                   ingest={summary.ingest}
                   window={timeWindow}
+                  note={note}
                   onOpen={() => setOpenPanel({ type: "events" })}
                 />
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                   <SeverityCard
                     bars={summary.severity_breakdown}
+                    note={note}
                     onSelect={(severity) => setOpenPanel({ type: "severity", key: severity })}
                   />
                   <TopRulesCard
                     rows={summary.top_alert_types}
+                    note={note}
                     onSelect={(ruleId) => ruleId && setOpenPanel({ type: "rule", key: ruleId })}
                   />
+                  <TopSourcesTable rows={summary.top_sources} note={note} />
                 </div>
 
-                <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-                  <AlertTable items={summary.alert_queue} />
-                  <TopSourcesTable rows={summary.top_sources} />
-                </div>
+                <AlertTable items={summary.alert_queue} note={note} onOpen={setOpenAlertId} />
               </div>
             </div>
-          </div>
 
-          <MetricPanel panel={openPanel} timeWindow={timeWindow} onClose={() => setOpenPanel(null)} />
-        </div>
-      )}
+            <MetricPanel panel={openPanel} timeWindow={timeWindow} onClose={() => setOpenPanel(null)} />
+            <OverviewAlertModal
+              alertId={openAlertId}
+              onClose={() => setOpenAlertId(null)}
+              onChanged={() => setReloadKey((k) => k + 1)}
+            />
+          </div>
+        );
+      }}
     </SetupLockOverlay>
   );
 }

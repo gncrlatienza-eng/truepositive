@@ -91,6 +91,14 @@
   }
 }
 
+/* Overview tables: regular-weight body text (BoardUI's .bui-table td is
+   medium weight everywhere, which reads heavy across a whole table). Placed
+   after the BoardUI import so it wins at equal specificity; cells that
+   should stand out use font-medium on their own span. */
+.bui-table.tp-quiet-table td {
+  font-weight: 400;
+}
+
 /* Dark semantic tokens mapped onto the app palette (styles/theme.js), so
    BoardUI cards sit next to the existing ones without a seam. */
 .dark {

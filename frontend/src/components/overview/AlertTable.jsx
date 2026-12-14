@@ -4,12 +4,14 @@ import { formatTimestamp } from "../../utils/format";
 import { severityLabel } from "../../utils/severity";
 import { OverviewCard, SEVERITY_CHIP, STATUS_CHIP } from "./OverviewCard";
 
-// The latest alerts as a BoardUI table: when, how severe, what, where, and
-// where it stands. Read-only here; alerts are worked on the Alerts page.
-export function AlertTable({ items }) {
+// The latest alerts as a full-width BoardUI table, one line per alert. A row
+// opens the alert's detail window (click, or Enter on the focused row).
+// Cell text sits in spans because BoardUI's `.bui-table td` styles outrank
+// utility classes on the cell itself.
+export function AlertTable({ items, onOpen, note }) {
   return (
-    <OverviewCard title="Alert queue">
-      <Table aria-label="Latest alerts" size="sm">
+    <OverviewCard title="Alert queue" note={note}>
+      <Table aria-label="Latest alerts" size="sm" className="tp-quiet-table" onRowAction={(key) => onOpen?.(key)}>
         <TableHeader>
           <TableColumn id="time">Time</TableColumn>
           <TableColumn id="severity">Severity</TableColumn>
@@ -26,20 +28,25 @@ export function AlertTable({ items }) {
           )}
         >
           {(a) => (
-            <TableRow id={a.id}>
-              <TableCell className="whitespace-nowrap text-text-secondary tabular-nums">
-                {formatTimestamp(a.created_at)}
+            <TableRow id={a.id} className="cursor-pointer hover:bg-background-secondary-hover">
+              <TableCell>
+                <span className="whitespace-nowrap text-text-secondary tabular-nums">
+                  {formatTimestamp(a.created_at)}
+                </span>
               </TableCell>
               <TableCell>
                 <Chip variant="bold" color={SEVERITY_CHIP[a.severity] ?? "neutral"}>
                   {severityLabel(a.severity)}
                 </Chip>
               </TableCell>
-              <TableCell className="min-w-[220px] text-text-primary">
-                <span className="line-clamp-2">{a.title}</span>
-                {a.rule_label && <span className="block text-body-2-regular text-text-tertiary">{a.rule_label}</span>}
+              <TableCell>
+                <span className="block max-w-[640px] truncate font-medium text-text-primary" title={a.title}>
+                  {a.title}
+                </span>
               </TableCell>
-              <TableCell className="whitespace-nowrap text-text-secondary">{a.source_label ?? "—"}</TableCell>
+              <TableCell>
+                <span className="whitespace-nowrap text-text-secondary">{a.source_label ?? "—"}</span>
+              </TableCell>
               <TableCell>
                 <Chip variant="bold" color={STATUS_CHIP[a.status] ?? "neutral"}>
                   {a.status}
