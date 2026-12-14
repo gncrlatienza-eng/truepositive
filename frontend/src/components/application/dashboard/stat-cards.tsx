@@ -484,11 +484,13 @@ function SparklineStatCard({
   chart,
   className,
   onSelect,
+  plainDelta,
 }: {
   stat: Stat;
   chart: StatCardsChart;
   className?: string;
   onSelect?: () => void;
+  plainDelta?: boolean;
 }) {
   const localize = useTemplateCopy();
   const [active, setActive] = useState<number | null>(null);
@@ -544,9 +546,27 @@ function SparklineStatCard({
             {resting ? stat.value : (stat.format ?? formatGrouped)(shown)}
           </p>
           {/* The change is the latest value's, so it steps out while another is read. */}
-          <Chip variant="bold" color={stat.deltaColor} className={hovering ? "invisible" : undefined}>
-            {stat.delta}
-          </Chip>
+          {plainDelta ? (
+            // TruePositive: the change as quiet text, coloured only for
+            // good/bad news, instead of a pill.
+            <span
+              className={cx(
+                "text-body-medium whitespace-nowrap tabular-nums",
+                stat.deltaColor === "rose"
+                  ? "text-status-rose-text"
+                  : stat.deltaColor === "lime"
+                    ? "text-status-lime-text"
+                    : "text-text-tertiary",
+                hovering && "invisible",
+              )}
+            >
+              {stat.delta}
+            </span>
+          ) : (
+            <Chip variant="bold" color={stat.deltaColor} className={hovering ? "invisible" : undefined}>
+              {stat.delta}
+            </Chip>
+          )}
         </div>
       </div>
       {series.length > 1 &&
@@ -567,6 +587,7 @@ export function StatCards({
   columns = 4,
   className,
   onSelect,
+  plainDelta,
 }: {
   variant?: StatCardsVariant;
   /** Sparkline variant: draw `series` as a line (default) or as thin bars. */
@@ -583,6 +604,9 @@ export function StatCards({
   /** TruePositive addition (sparkline variant): makes each cell a button
    *  (click, Enter or Space) that calls this with the cell's stat. */
   onSelect?: (stat: Stat, index: number) => void;
+  /** TruePositive addition (sparkline variant): show the change as plain
+   *  text instead of a chip. */
+  plainDelta?: boolean;
 } = {}) {
   const localize = useTemplateCopy();
   const items = stats ?? (variant === "footer" ? DEFAULT_FOOTER_STATS : DEFAULT_STATS);
@@ -604,6 +628,7 @@ export function StatCards({
             stat={stat}
             chart={chart}
             onSelect={onSelect ? () => onSelect(stat, index) : undefined}
+            plainDelta={plainDelta}
             // The hairlines between the cells: one above every row but the
             // first, one before every cell but a row's first.
             className={cx(

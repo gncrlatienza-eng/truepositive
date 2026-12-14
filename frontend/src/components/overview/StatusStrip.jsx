@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cx } from "@/utils/cx";
 
+// No red here: agents being offline is a system state, and red is kept for
+// critical security alerts. Partly or fully offline both read orange.
 const DOT_TONE = {
   ok: "bg-status-lime-text",
   warn: "bg-status-orange-text",
-  bad: "bg-status-rose-text",
+  bad: "bg-status-orange-text",
   idle: "bg-text-tertiary",
 };
 
@@ -23,7 +25,9 @@ function agoLabel(iso, nowMs) {
 // once per real batch, not on a loop, so the motion means something.
 //
 // `offline` (every agent offline after setup was done): the strip itself
-// says so, with what to do, replacing the separate page-level banner.
+// says so, with what to do, replacing the separate page-level banner. It
+// stays a quiet neutral line with an orange dot: red is kept for critical
+// security alerts, and stale data is a system state, not one of those.
 export function StatusStrip({ banner, onOpenAgents, offline = false }) {
   const flowing = banner.events_flowing;
   const agentsTone =
@@ -55,17 +59,10 @@ export function StatusStrip({ banner, onOpenAgents, offline = false }) {
   }, []);
 
   return (
-    <div
-      className={cx(
-        "flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border px-4 py-3",
-        offline
-          ? "border-status-rose-text/40 bg-status-rose-background"
-          : "border-border-table bg-background-secondary-default",
-      )}
-    >
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-border-table bg-background-secondary-default px-4 py-3">
       {offline ? (
-        <span className="flex items-center gap-2 text-body-medium text-status-rose-text">
-          <span className={cx("size-2 rounded-full", DOT_TONE.bad)} aria-hidden="true" />
+        <span className="flex items-center gap-2 text-body-medium text-text-primary">
+          <span className={cx("size-2 rounded-full", DOT_TONE.warn)} aria-hidden="true" />
           Agent offline
         </span>
       ) : (
@@ -101,8 +98,8 @@ export function StatusStrip({ banner, onOpenAgents, offline = false }) {
       {offline ? (
         <span className="ms-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-body-regular text-text-secondary">
           <span>
-            Showing data up to the last batch ({agoLabel(banner.last_received_at, nowMs).replace("last batch ", "")}).
-            Relaunch the agent on its host to resume.
+            Last data {agoLabel(banner.last_received_at, nowMs).replace("last batch ", "")}. Relaunch the agent on its
+            host to resume.
           </span>
           <Link
             to="/settings"

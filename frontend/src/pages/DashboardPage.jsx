@@ -8,21 +8,22 @@ import { Button } from "@/components/base/buttons/button";
 import { Skeleton } from "@/components/base/skeleton/skeleton";
 import { TimeWindowControl } from "../components/overview/TimeWindowControl";
 import { StatusStrip } from "../components/overview/StatusStrip";
-import { CriticalCallout } from "../components/overview/CriticalCallout";
 import { OverviewKpis } from "../components/overview/OverviewKpis";
 import { EventsCard } from "../components/overview/EventsCard";
-import { SeverityCard } from "../components/overview/SeverityCard";
 import { TopRulesCard } from "../components/overview/TopRulesCard";
-import { AlertTable } from "../components/overview/AlertTable";
-import { TopSourcesTable } from "../components/overview/TopSourcesTable";
-import { TopDevicesCard } from "../components/overview/TopDevicesCard";
+import { NeedsAttention } from "../components/overview/NeedsAttention";
+import { DevicesCard } from "../components/overview/DevicesCard";
 import { OverviewAlertModal } from "../components/overview/OverviewAlertModal";
-import { ageText } from "../components/overview/format";
 import MetricPanel from "../components/dashboard/MetricPanel";
 
 // Overview, rebuilt on BoardUI components (UI overhaul, phase 2). The data
 // flow is unchanged: one summary endpoint, polled, scoped to the selected
 // agent; each card opens a drill-down drawer (MetricPanel).
+//
+// Six blocks, each fact shown once: status line, KPI strip, events chart,
+// then the "Needs attention" queue (the page's focal point) beside a slim
+// column of top rules and devices. Severity splits, sources and averages
+// live in the drill-downs rather than in more cards here.
 
 // KPI keys map straight onto panel types except "critical", which already
 // has its own dedicated Critical panel with SLA context beyond the KPI's
@@ -138,10 +139,7 @@ export default function DashboardPage() {
     <SetupLockOverlay hideOfflineBanner>
       {({ agentOfflineOnly }) => {
         // While agents are offline the data is real but stale: colours stay
-        // true and each card says how old its data is (the status strip
-        // carries the offline message itself).
-        const age = agentOfflineOnly ? ageText(summary.banner.last_received_at) : null;
-        const note = age ? `Last data ${age}` : undefined;
+        // true and the status line (only there) says how old it is.
         return (
           <div
             className="bui-scope flex min-h-0 flex-1 overflow-hidden"
@@ -164,13 +162,6 @@ export default function DashboardPage() {
                   offline={agentOfflineOnly}
                   onOpenAgents={() => setOpenPanel({ type: "agents" })}
                 />
-                <CriticalCallout
-                  criticalCount={criticalCount}
-                  agentId={scopedAgentId}
-                  onOpen={() => setOpenPanel({ type: "critical" })}
-                  onOpenAlert={setOpenAlertId}
-                />
-
                 <OverviewKpis
                   kpis={summary.kpis.filter((k) => k.key !== "ingestion")}
                   onSelect={(key) => setOpenPanel({ type: KPI_PANEL_TYPES[key] || key })}
@@ -178,33 +169,27 @@ export default function DashboardPage() {
 
                 <EventsCard
                   kpi={summary.kpis.find((k) => k.key === "events")}
-                  ingest={summary.ingest}
                   window={timeWindow}
-                  note={note}
                   onOpen={() => setOpenPanel({ type: "events" })}
                 />
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <SeverityCard
-                    bars={summary.severity_breakdown}
-                    note={note}
-                    onSelect={(severity) => setOpenPanel({ type: "severity", key: severity })}
+                <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                  <NeedsAttention
+                    queue={summary.alert_queue}
+                    criticalCount={criticalCount}
+                    agentId={scopedAgentId}
+                    refreshKey={reloadKey}
+                    onOpen={setOpenAlertId}
+                    onQuickAction={handleQuickAction}
                   />
-                  <TopRulesCard
-                    rows={summary.top_alert_types}
-                    note={note}
-                    onSelect={(ruleId) => ruleId && setOpenPanel({ type: "rule", key: ruleId })}
-                  />
-                  <TopSourcesTable rows={summary.top_sources} note={note} />
-                  <TopDevicesCard timeWindow={timeWindow} note={note} />
+                  <div className="flex flex-col gap-4">
+                    <TopRulesCard
+                      rows={summary.top_alert_types}
+                      onSelect={(ruleId) => ruleId && setOpenPanel({ type: "rule", key: ruleId })}
+                    />
+                    <DevicesCard timeWindow={timeWindow} sources={summary.top_sources} />
+                  </div>
                 </div>
-
-                <AlertTable
-                  items={summary.alert_queue}
-                  note={note}
-                  onOpen={setOpenAlertId}
-                  onQuickAction={handleQuickAction}
-                />
               </div>
             </div>
 
