@@ -59,7 +59,8 @@ export const theme = {
     },
   },
   font: {
-    body: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+    // Geist app-wide (2026-12-14 overhaul), matching the landing page.
+    body: "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
     mono: "'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, 'Menlo', 'Consolas', monospace",
     weight: {
       regular: 400,

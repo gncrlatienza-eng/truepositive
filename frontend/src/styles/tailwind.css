@@ -1,0 +1,46 @@
+/* Tailwind v4 + BoardUI, alongside the app's existing plain CSS (index.css).
+ *
+ * Tailwind's base reset (preflight) is deliberately left out: the existing
+ * pages rely on browser defaults and their own CSS, and preflight would
+ * restyle all of them at once. Theme tokens and utilities only, both in
+ * cascade layers, so the app's unlayered CSS still wins wherever the two
+ * overlap and BoardUI components can be adopted one page at a time.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@import "./boardui/theme.css";
+@import "./boardui/typography.css";
+
+/* BoardUI's class-based dark mode; the app is dark-only, so index.html sets
+   class="dark" on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* TruePositive overrides on top of BoardUI's theme. */
+@theme {
+  /* Geist for the whole app (BoardUI defaults to Inter via next/font). */
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* BoardUI routes every interactive colour (primary button, focus ring,
+     tabs, selection) through accent-*. Point it at Tailwind's cyan ramp,
+     whose 400 step is within a few units of the brand accent #00d4ff. */
+  --color-accent-50: var(--color-cyan-50);
+  --color-accent-100: var(--color-cyan-100);
+  --color-accent-200: var(--color-cyan-200);
+  --color-accent-300: var(--color-cyan-300);
+  --color-accent-400: var(--color-cyan-400);
+  --color-accent-500: var(--color-cyan-500);
+  --color-accent-600: var(--color-cyan-600);
+  --color-accent-700: var(--color-cyan-700);
+  --color-accent-800: var(--color-cyan-800);
+  --color-accent-900: var(--color-cyan-900);
+  --color-accent-950: var(--color-cyan-950);
+}
+
+/* The page background matches theme.js (#0f0f0f) rather than BoardUI's
+   #121212. Further semantic tokens get mapped as components are adopted. */
+.dark {
+  --color-background-full: #0f0f0f;
+}
