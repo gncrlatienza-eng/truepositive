@@ -28,7 +28,9 @@ function deltaColor(kpi) {
   return theme.color.textMuted;
 }
 
-export function KpiCard({ kpi, onClick }) {
+// `renderValue` lets a caller draw the value itself (the landing page rolls
+// its Events count with an animated counter); the default is the plain text.
+export function KpiCard({ kpi, onClick, showAxis = true, showHelp = true, renderValue }) {
   const prevValue = useRef(kpi.value);
   const [flash, setFlash] = useState(false);
   const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
@@ -43,12 +45,16 @@ export function KpiCard({ kpi, onClick }) {
     return undefined;
   }, [kpi.value]);
 
+  // Without onClick (the landing page's preview) the card is a plain tile:
+  // no button role, focus stop or hover glow promising an action.
+  const interactive = Boolean(onClick);
+
   return (
     <div
       onClick={onClick}
-      role="button"
-      tabIndex={0}
-      className={["tp-kpi-card", flash && "tp-kpi-flash", hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      className={["tp-kpi-card", interactive && hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       style={{
@@ -61,17 +67,20 @@ export function KpiCard({ kpi, onClick }) {
         display: "flex",
         flexDirection: "column",
         gap: 12,
-        cursor: "pointer",
+        cursor: interactive ? "pointer" : "default",
       }}
     >
       <span style={{ fontSize: 13, color: theme.color.textMuted, letterSpacing: "0.06em", textTransform: "uppercase" }}>
         {kpi.label}
-        {KPI_HELP[kpi.key] && <InfoTooltip text={KPI_HELP[kpi.key]} />}
+        {showHelp && KPI_HELP[kpi.key] && <InfoTooltip text={KPI_HELP[kpi.key]} />}
       </span>
+      {/* Only the number flashes on update; tinting the whole card read as
+          a blinking box when values change often. */}
       <span
+        className={flash ? "tp-value-flash" : undefined}
         style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.01em", color: kpi.delta_color || theme.color.text }}
       >
-        {kpi.value}
+        {renderValue ? renderValue(kpi) : kpi.value}
       </span>
       {/* Fixed-height placeholders, not conditional rendering — a KPI with
           no recent activity (e.g. zero critical alerts created in this
@@ -89,7 +98,7 @@ export function KpiCard({ kpi, onClick }) {
           wider than a KPI card: the canvas silently overflows the card and
           visually collides with the next card's own tick labels. */}
       <div style={{ minHeight: 64, width: "100%", minWidth: 0, display: "flex", alignItems: "flex-end" }}>
-        {kpi.sparkline?.length > 0 && <Sparkline values={kpi.sparkline} height={64} />}
+        {kpi.sparkline?.length > 0 && <Sparkline values={kpi.sparkline} height={64} showAxis={showAxis} />}
       </div>
     </div>
   );

@@ -83,7 +83,7 @@ function advance(state) {
   const now = Date.now();
   const tick = state.tick + 1;
   const isDetection = tick % DETECT_EVERY === 0;
-  const next = { ...state, tick, events: state.events + 1 };
+  const next = { ...state, tick };
 
   let line;
   if (isDetection) {
@@ -102,7 +102,10 @@ function advance(state) {
   }
   next.stream = [...state.stream, line].slice(-STREAM_LENGTH);
 
+  // Events are counted when a batch lands, as on the real server, so the
+  // Events card updates once per batch instead of flashing every tick.
   if (tick % BATCH_EVERY === 0) {
+    next.events = state.events + BATCH_EVERY;
     next.lastReceivedAt = new Date(now).toISOString();
     const spark = state.spark.slice();
     spark[spark.length - 1] = { ...spark[spark.length - 1], count: spark[spark.length - 1].count + BATCH_EVERY };
@@ -150,7 +153,14 @@ export function useLiveDemo() {
         last_received_at: state.lastReceivedAt,
       },
       kpis: [
-        { key: "events", label: "Events", value: state.events.toLocaleString(), delta: 12.4, sparkline: state.spark },
+        {
+          key: "events",
+          label: "Events",
+          value: state.events.toLocaleString(),
+          count: state.events,
+          delta: 12.4,
+          sparkline: state.spark,
+        },
         {
           key: "alerts",
           label: "Active alerts",
@@ -170,6 +180,8 @@ export function useLiveDemo() {
           key: "risk",
           label: "Risk score",
           value: `${risk} · ${riskLabel(risk)}`,
+          count: risk,
+          level: riskLabel(risk),
           delta: 6.1,
           sparkline: flat((c) => Math.round(c / 4)),
         },
