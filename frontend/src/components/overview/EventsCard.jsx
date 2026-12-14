@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Chip } from "@/components/base/badges/chip";
+import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@/components/base/table/table";
 import { useCountUp } from "@/hooks/use-count-up";
 import { HourColumns } from "../charts/HourColumns";
 import { formatLocalHour } from "../../utils/time";
-import { OverviewCard, CardAction } from "./OverviewCard";
+import { OverviewCard, CardAction, ViewToggle } from "./OverviewCard";
 import { changeText } from "./format";
 
 function formatAvg(avg) {
@@ -20,6 +22,7 @@ export function EventsCard({ kpi, ingest, window, onOpen, note }) {
   const total = Number(String(kpi?.value ?? 0).replace(/[^\d.]/g, "")) || 0;
   const shown = useCountUp(total);
   const delta = kpi?.delta;
+  const [asTable, setAsTable] = useState(false);
 
   const stats = [
     {
@@ -35,7 +38,12 @@ export function EventsCard({ kpi, ingest, window, onOpen, note }) {
     <OverviewCard
       title={`Events over the last ${window}`}
       note={note}
-      action={<CardAction onPress={onOpen}>Details</CardAction>}
+      action={
+        <div className="flex items-center gap-2">
+          <ViewToggle asTable={asTable} onChange={setAsTable} />
+          <CardAction onPress={onOpen}>Details</CardAction>
+        </div>
+      }
     >
       <div className="flex flex-wrap items-center gap-2 px-5">
         <p className="text-title-1-medium text-text-primary tabular-nums">{Math.round(shown).toLocaleString()}</p>
@@ -44,9 +52,34 @@ export function EventsCard({ kpi, ingest, window, onOpen, note }) {
         </Chip>
       </div>
 
-      <div className="px-3 pt-3 pb-2">
-        <HourColumns points={bars} height={260} highlightPeak />
-      </div>
+      {asTable ? (
+        <div className="mt-3 max-h-[300px] overflow-y-auto">
+          <Table aria-label={`Events per hour, last ${window}`} size="sm" className="tp-quiet-table">
+            <TableHeader>
+              <TableColumn id="hour" isRowHeader>
+                Hour
+              </TableColumn>
+              <TableColumn id="events">Events</TableColumn>
+            </TableHeader>
+            <TableBody items={bars.map((b, i) => ({ ...b, id: b.bucket_start ?? i }))}>
+              {(b) => (
+                <TableRow id={b.id}>
+                  <TableCell>
+                    <span className="text-text-secondary">{formatLocalHour(b.bucket_start) ?? b.hour_label}</span>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-text-primary tabular-nums">{b.count}</span>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        <div className="px-3 pt-3 pb-2">
+          <HourColumns points={bars} height={260} highlightPeak />
+        </div>
+      )}
 
       <dl className="m-0 grid grid-cols-1 border-t border-separator-border sm:grid-cols-3">
         {stats.map((s, i) => (

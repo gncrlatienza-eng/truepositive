@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { getDashboardSummary } from "../api/dashboard";
+import { updateAlert } from "../api/alerts";
+import { useToast } from "../components/common/Toast";
 import { useScope } from "../context/ScopeContext";
 import { SetupLockOverlay } from "../components/common/SetupLockOverlay";
 import { Button } from "@/components/base/buttons/button";
@@ -13,6 +15,7 @@ import { SeverityCard } from "../components/overview/SeverityCard";
 import { TopRulesCard } from "../components/overview/TopRulesCard";
 import { AlertTable } from "../components/overview/AlertTable";
 import { TopSourcesTable } from "../components/overview/TopSourcesTable";
+import { TopDevicesCard } from "../components/overview/TopDevicesCard";
 import { OverviewAlertModal } from "../components/overview/OverviewAlertModal";
 import { ageText } from "../components/overview/format";
 import MetricPanel from "../components/dashboard/MetricPanel";
@@ -32,21 +35,12 @@ const KPI_PANEL_TYPES = {
   risk: "risk",
 };
 
-// Per explicit user request: fast enough that the charts visibly redraw
-// instead of only ever changing on a page reload. Worth knowing what this
-// actually buys, honestly: the agent itself only ships a new batch every
-// 30s (agent/tp_agent.py's own heartbeat/collection cadence), so genuinely
-// new data still only ever lands roughly every 30s regardless of how often
-// this polls — polling faster than that shortens the *worst-case delay*
-// before a new batch shows up (up to ~2s instead of up to ~30s), it doesn't
-// manufacture motion between real batches. The real cost is real: this
-// endpoint runs ~15 separate GROUP BY/COUNT queries per call (see
-// dashboard_service.get_dashboard_summary), so this is 15x the query
-// volume of the previous 30s interval, per open Overview tab. Fine at this
-// project's current scale; worth revisiting (e.g. a cheaper summary
-// endpoint, or server-push instead of polling) if concurrent open
-// dashboards ever becomes large.
-const REFRESH_INTERVAL_MS = 2_000;
+// Agents ship a batch about every 30s (agent/tp_agent.py), so new data can
+// only land that often; polling every 10s keeps the worst-case delay to
+// ~10s after a batch arrives. It was 2s, but each call runs ~15 GROUP
+// BY/COUNT queries (dashboard_service.get_dashboard_summary), so that was
+// 5x the database load per open Overview tab for no visible difference.
+const REFRESH_INTERVAL_MS = 10_000;
 
 export default function DashboardPage() {
   const { scope } = useScope();
@@ -58,6 +52,17 @@ export default function DashboardPage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [openPanel, setOpenPanel] = useState(null);
   const [openAlertId, setOpenAlertId] = useState(null);
+  const showToast = useToast();
+
+  // Alert queue quick actions (Acknowledge / Resolve): save, then refresh.
+  async function handleQuickAction(alertId, status) {
+    try {
+      await updateAlert(alertId, { status });
+      setReloadKey((k) => k + 1);
+    } catch {
+      showToast("Could not update that alert.", "error");
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -163,6 +168,7 @@ export default function DashboardPage() {
                   criticalCount={criticalCount}
                   agentId={scopedAgentId}
                   onOpen={() => setOpenPanel({ type: "critical" })}
+                  onOpenAlert={setOpenAlertId}
                 />
 
                 <OverviewKpis
@@ -178,7 +184,7 @@ export default function DashboardPage() {
                   onOpen={() => setOpenPanel({ type: "events" })}
                 />
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                   <SeverityCard
                     bars={summary.severity_breakdown}
                     note={note}
@@ -190,9 +196,15 @@ export default function DashboardPage() {
                     onSelect={(ruleId) => ruleId && setOpenPanel({ type: "rule", key: ruleId })}
                   />
                   <TopSourcesTable rows={summary.top_sources} note={note} />
+                  <TopDevicesCard timeWindow={timeWindow} note={note} />
                 </div>
 
-                <AlertTable items={summary.alert_queue} note={note} onOpen={setOpenAlertId} />
+                <AlertTable
+                  items={summary.alert_queue}
+                  note={note}
+                  onOpen={setOpenAlertId}
+                  onQuickAction={handleQuickAction}
+                />
               </div>
             </div>
 

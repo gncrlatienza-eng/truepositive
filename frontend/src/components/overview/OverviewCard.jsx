@@ -31,6 +31,21 @@ export function OverviewCard({ title, note, action, className, bodyClassName, ch
 export const SEVERITY_CHIP = { critical: "rose", high: "orange", medium: "yellow", ok: "lime" };
 export const STATUS_CHIP = { open: "neutral", ack: "cyan", escalated: "orange", resolved: "lime" };
 
+// Chart / table switch for a chart card's header, so every value can be
+// read without hovering (the dataviz table-view requirement).
+export function ViewToggle({ asTable, onChange }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={asTable}
+      onClick={() => onChange(!asTable)}
+      className="cursor-pointer rounded-md border border-border-table bg-transparent px-2 py-0.5 text-body-2-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+    >
+      {asTable ? "View as chart" : "View as table"}
+    </button>
+  );
+}
+
 // Plain-text link-style action for a card header ("Details").
 export function CardAction({ onPress, children }) {
   return (
