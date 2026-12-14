@@ -2,7 +2,7 @@
 
 import { useTemplateCopy } from "@/components/foundations/template-copy/template-copy";
 
-import { useId, useState, type ComponentType, type KeyboardEvent, type PointerEvent } from "react";
+import { useState, type ComponentType, type KeyboardEvent, type PointerEvent } from "react";
 import {
   Box,
   CircleArrowDown,
@@ -354,7 +354,6 @@ function Sparkline({
   active: number | null;
   onActiveChange: (index: number | null) => void;
 }) {
-  const fade = useId();
   const points = sparkPoints(series);
   const line = sparkLine(points);
   const marked = points[active ?? points.length - 1];
@@ -369,7 +368,10 @@ function Sparkline({
     <div
       aria-hidden
       dir="ltr"
-      className="relative mt-auto w-full text-accent-500"
+      // TruePositive: the trend is drawn in a quiet gray with no fill; only
+      // the latest (or hovered) point wears the accent, per the dataviz
+      // stat-tile spec (de-emphasis hue for the trend, accent for "now").
+      className="relative mt-auto w-full text-text-tertiary"
       style={{ height: SPARK_HEIGHT }}
       onPointerEnter={follow}
       onPointerMove={follow}
@@ -381,18 +383,11 @@ function Sparkline({
         preserveAspectRatio="none"
         className="absolute inset-0 size-full overflow-visible"
       >
-        <defs>
-          <linearGradient id={fade} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.2" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={`${line} L${SPARK_WIDTH} ${SPARK_HEIGHT} L0 ${SPARK_HEIGHT} Z`} fill={`url(#${fade})`} />
         <path
           d={line}
           fill="none"
           stroke="currentColor"
-          strokeWidth={1.5}
+          strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
@@ -405,7 +400,7 @@ function Sparkline({
         />
       )}
       <span
-        className="absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current"
+        className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-400 ring-2 ring-background-secondary-default"
         style={{ left: `${marked.x}%`, top: `${(marked.y / SPARK_HEIGHT) * 100}%` }}
       />
     </div>

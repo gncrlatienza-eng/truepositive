@@ -1,6 +1,6 @@
 import { Chip } from "@/components/base/badges/chip";
 import { useCountUp } from "@/hooks/use-count-up";
-import { HourBars } from "../charts/HourBars";
+import { HourColumns } from "../charts/HourColumns";
 import { formatLocalHour } from "../../utils/time";
 import { OverviewCard, CardAction } from "./OverviewCard";
 
@@ -11,7 +11,7 @@ function formatAvg(avg) {
 
 // Events over the window: the total counts up as it changes, the change vs
 // the previous period sits beside it as a neutral chip (more events is not
-// good or bad), the Chart.js trend fills the card, and three supporting
+// good or bad), hourly Chart.js columns fill the card, and three supporting
 // numbers sit underneath. Total and change come from the Events KPI, so the
 // card and the KPI strip above it always show the same figures.
 export function EventsCard({ kpi, ingest, window, onOpen }) {
@@ -43,7 +43,7 @@ export function EventsCard({ kpi, ingest, window, onOpen }) {
       </div>
 
       <div className="px-3 pt-3 pb-2">
-        <HourBars bars={bars} height={280} showAllTicks />
+        <HourColumns points={bars} height={260} />
       </div>
 
       <dl className="m-0 grid grid-cols-1 border-t border-separator-border sm:grid-cols-3">

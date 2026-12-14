@@ -1,5 +1,7 @@
 import {
   ArcElement,
+  BarController,
+  BarElement,
   CategoryScale,
   Chart,
   DoughnutController,
@@ -21,6 +23,8 @@ import { theme } from "../../styles/theme";
 // implementation to exist on `chart.options.plugins.legend`.
 Chart.register(
   ArcElement,
+  BarController,
+  BarElement,
   DoughnutController,
   LineController,
   LineElement,
@@ -51,103 +55,11 @@ export const centerTextPlugin = {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = theme.color.text;
-    ctx.font = `700 ${size * 0.2}px ${theme.font.body}`;
+    ctx.font = `600 ${size * 0.2}px ${theme.font.body}`;
     ctx.fillText(String(total), cx, cy - size * 0.03);
-    ctx.fillStyle = theme.color.textFaint;
+    ctx.fillStyle = theme.color.textMuted;
     ctx.font = `400 ${size * 0.075}px ${theme.font.body}`;
     ctx.fillText(label, cx, cy + size * 0.14);
-    ctx.restore();
-  },
-};
-
-// A soft cast shadow under the ring plus a faint upper-left sheen over it —
-// the two cues that read a flat doughnut as a lit, physical ring instead of
-// a pasted-on color wheel (ported from the previous SVG version's
-// feDropShadow + radial-gradient-masked-to-the-ring approach). The sheen
-// uses `source-atop` so the gradient only paints over already-opaque ring
-// pixels — the canvas equivalent of the SVG version's mask. Reads
-// `options.plugins.tpDropShadowSheen: true`.
-export const dropShadowSheenPlugin = {
-  id: "tpDropShadowSheen",
-  beforeDatasetsDraw(chart) {
-    if (!chart.options.plugins?.tpDropShadowSheen) return;
-    const { ctx } = chart;
-    ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetY = 2;
-  },
-  afterDatasetsDraw(chart) {
-    if (!chart.options.plugins?.tpDropShadowSheen) return;
-    const { ctx } = chart;
-    ctx.shadowColor = "transparent";
-    ctx.shadowBlur = 0;
-    ctx.shadowOffsetY = 0;
-
-    const arc = chart.getDatasetMeta(0).data[0];
-    if (!arc) return;
-    const { x, y, outerRadius } = arc.getProps(["x", "y", "outerRadius"], true);
-
-    const gradient = ctx.createRadialGradient(
-      x - outerRadius * 0.35,
-      y - outerRadius * 0.45,
-      0,
-      x,
-      y,
-      outerRadius * 1.1,
-    );
-    gradient.addColorStop(0, "rgba(255, 255, 255, 0.16)");
-    gradient.addColorStop(0.55, "rgba(255, 255, 255, 0.04)");
-    gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-    ctx.save();
-    ctx.globalCompositeOperation = "source-atop";
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.arc(x, y, outerRadius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  },
-};
-
-// In-arc "23%" style labels for segments big enough to read (≥8% share) —
-// hand-rolled rather than chartjs-plugin-datalabels (archived by its
-// maintainer, last published years ago — not worth the dependency for
-// something this small). Reads `options.plugins.tpArcPercentLabels = { size }`.
-export const arcPercentLabelsPlugin = {
-  id: "tpArcPercentLabels",
-  afterDatasetsDraw(chart) {
-    const opts = chart.options.plugins?.tpArcPercentLabels;
-    if (!opts) return;
-    const data = chart.data.datasets[0]?.data ?? [];
-    const total = data.reduce((sum, v) => sum + v, 0);
-    if (!total) return;
-    // A single non-zero segment is trivially 100% of the ring — stamping
-    // "100%" on it is redundant with the center total right next to it
-    // (and reads oddly, since it's not really "a share of something").
-    if (data.filter((v) => v > 0).length <= 1) return;
-
-    const meta = chart.getDatasetMeta(0);
-    const { ctx } = chart;
-    ctx.save();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = theme.color.background;
-    ctx.fillStyle = "#fff";
-    ctx.font = `700 ${opts.size * 0.09}px ${theme.font.body}`;
-
-    for (const [i, value] of data.entries()) {
-      const pct = (value / total) * 100;
-      if (pct < 8) continue;
-      const arc = meta.data[i];
-      if (!arc) continue;
-      const { x, y } = arc.getCenterPoint();
-      const text = `${pct.toFixed(0)}%`;
-      ctx.strokeText(text, x, y);
-      ctx.fillText(text, x, y);
-    }
-
     ctx.restore();
   },
 };
@@ -245,10 +157,13 @@ export const htmlLegendPlugin = {
       items.length === chart.$tpLastLegendItems.length &&
       items.every(
         (item, i) =>
-          item.text === chart.$tpLastLegendItems[i].text && item.hidden === chart.$tpLastLegendItems[i].hidden,
+          item.text === chart.$tpLastLegendItems[i].text &&
+          item.hidden === chart.$tpLastLegendItems[i].hidden &&
+          segments[item.index]?.value === chart.$tpLastLegendItems[i].value,
       );
     if (unchanged) return;
-    chart.$tpLastLegendItems = items;
+    chart.$tpLastLegendItems = items.map((item) => ({ ...item, value: segments[item.index]?.value }));
+    const total = segments.reduce((sum, s) => sum + (s.value || 0), 0);
 
     container.replaceChildren();
     const ul = document.createElement("ul");
@@ -306,7 +221,14 @@ export const htmlLegendPlugin = {
         });
       }
 
-      li.append(checkbox, label);
+      // Count and share sit beside the name (muted), so the numbers are
+      // readable without hovering and no labels need drawing on the ring.
+      const value = document.createElement("span");
+      value.className = "tp-legend-value";
+      const pct = total > 0 ? Math.round(((seg?.value || 0) / total) * 100) : 0;
+      value.textContent = `${seg?.value ?? 0} · ${pct}%`;
+
+      li.append(checkbox, label, value);
       ul.append(li);
     }
   },

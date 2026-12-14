@@ -80,7 +80,8 @@ export function LineChart({
         grid: { display: false },
         border: { display: false },
         ticks: {
-          color: theme.color.textFaint,
+          // textMuted, not textFaint: #666 axis text was 3.2:1 on the card.
+          color: theme.color.textMuted,
           font: { size: 10 },
           autoSkip: false,
           maxRotation: 0,
@@ -103,7 +104,7 @@ export function LineChart({
         max,
         grid: { color: theme.color.border },
         border: { display: false },
-        ticks: { color: theme.color.textFaint, font: { size: 9 } },
+        ticks: { color: theme.color.textMuted, font: { size: 9 } },
         // Chart.js's own "nice number" tick algorithm won't reliably land on
         // exactly max/mid/0 — force it so the 3 gridlines/labels match the
         // real data bounds, not a rounded approximation.
