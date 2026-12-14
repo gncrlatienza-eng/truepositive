@@ -2,6 +2,7 @@ import { useState } from "react";
 import { theme } from "../../styles/theme";
 import { PillSelector } from "../common/PillSelector";
 import { Badge, SeverityBadge } from "../common/Badge";
+import SpotlightCard from "./bits/SpotlightCard";
 
 // Small previews of four screens, drawn with the app's own badges and
 // tokens. The tab switch is the one piece of motion here, and it's the
@@ -155,9 +156,9 @@ export default function FeatureTabs() {
           <h3>{COPY[active].title}</h3>
           <p>{COPY[active].body}</p>
         </div>
-        <div key={active} className="lp-pane" role="tabpanel" aria-label={`${COPY[active].title} preview`}>
+        <SpotlightCard key={active} className="lp-pane" role="tabpanel" aria-label={`${COPY[active].title} preview`}>
           <Pane />
-        </div>
+        </SpotlightCard>
       </div>
     </div>
   );

@@ -38,8 +38,10 @@ export function AlertQueueList({ items, emptyMessage = "No alerts yet." }) {
             borderBottom: `1px solid ${theme.color.border}`,
           }}
         >
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-            <span style={{ fontSize: 12, color: theme.color.textMuted, flexShrink: 0, width: 108, paddingTop: 2 }}>
+          {/* Column widths live in index.css (.tp-aq-*) so phones can put
+              the timestamp on its own line instead of squeezing the title. */}
+          <div className="tp-aq-head" style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+            <span className="tp-aq-time" style={{ fontSize: 12, color: theme.color.textMuted }}>
               {formatTimestamp(a.created_at)}
             </span>
             <SeverityBadge severity={a.severity} />
@@ -58,7 +60,7 @@ export function AlertQueueList({ items, emptyMessage = "No alerts yet." }) {
             </span>
             <Badge color={STATUS_COLORS[a.status]}>{a.status}</Badge>
           </div>
-          <div style={{ display: "flex", gap: 10, fontSize: 12, color: theme.color.textMuted, paddingLeft: 118 }}>
+          <div className="tp-aq-meta" style={{ display: "flex", gap: 10, fontSize: 12, color: theme.color.textMuted }}>
             {a.source_label && <span>Source: {a.source_label}</span>}
             {a.rule_label && <span>{a.rule_label}</span>}
           </div>

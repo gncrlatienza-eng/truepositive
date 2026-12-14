@@ -3,11 +3,15 @@
    .lp, so this page can't drift from the app's look. */
 
 .lp {
+  /* Own stacking context, so the fixed background (.lp-bg) sits above this
+     colour and below the content. */
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   background: var(--lp-bg);
   color: var(--lp-text);
   font-family: var(--lp-font);
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.6;
   overflow-x: clip;
 }
@@ -44,23 +48,24 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(15, 15, 15, 0.88);
-  backdrop-filter: blur(10px);
+  /* Near-opaque instead of a frosted blur: a backdrop-filter over the
+     animated background has to re-blur every frame. */
+  background: rgba(15, 15, 15, 0.96);
   border-bottom: 1px solid var(--lp-border);
 }
 
 .lp-nav-inner {
   display: flex;
   align-items: center;
-  gap: 36px;
+  gap: 32px;
   height: 64px;
 }
 
 .lp-logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 17px;
+  gap: 8px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--lp-text) !important;
   text-decoration: none;
@@ -68,8 +73,8 @@
 
 .lp-nav-links {
   display: flex;
-  gap: 26px;
-  font-size: 14.5px;
+  gap: 24px;
+  font-size: 14px;
 }
 
 .lp-nav-links a,
@@ -89,8 +94,8 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 22px;
-  font-size: 14.5px;
+  gap: 24px;
+  font-size: 14px;
 }
 
 /* ── Hero ────────────────────────────────────────────────────────────── */
@@ -116,9 +121,9 @@
 }
 
 .lp-lede {
-  margin: 22px 0 0;
+  margin: 24px 0 0;
   max-width: 32em;
-  font-size: 18.5px;
+  font-size: 18px;
   color: var(--lp-muted);
 }
 
@@ -131,7 +136,7 @@
 
 .lp-note,
 .lp-caption {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   font-size: 14px;
   color: var(--lp-faint);
 }
@@ -151,8 +156,8 @@
 .lp-feed-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
+  gap: 8px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--lp-border);
   font-size: 13px;
   font-weight: 600;
@@ -165,8 +170,8 @@
 }
 
 .lp-live-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--lp-ok);
   box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.5);
@@ -187,7 +192,7 @@
   margin: 0;
   padding: 8px 0;
   font-family: var(--lp-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   /* Seven lines tall, so new ones push the oldest out the top. */
   height: calc(7 * 30px + 16px);
@@ -199,9 +204,9 @@
 
 .lp-feed-line {
   display: grid;
-  grid-template-columns: 70px 104px 38px minmax(0, 1fr);
-  gap: 10px;
-  align-items: baseline;
+  grid-template-columns: 72px 104px 40px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
   flex: 0 0 30px;
   padding: 0 16px;
   border-left: 2px solid transparent;
@@ -212,7 +217,6 @@
 .lp-feed-line > span {
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-top: 6px;
 }
 
 .lp-feed-time {
@@ -224,7 +228,7 @@
 }
 
 .lp-feed-id {
-  color: var(--lp-accent);
+  color: var(--lp-muted);
 }
 
 .lp-feed-detail {
@@ -283,7 +287,7 @@
 }
 
 .lp-alert {
-  padding: 20px 22px;
+  padding: 20px 24px;
   border: 1px solid var(--lp-border);
   border-radius: 10px;
   background: var(--lp-raised);
@@ -304,31 +308,31 @@
 .lp-alert-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .lp-alert-title {
   margin: 0;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
 }
 
 .lp-alert-meta {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   font-size: 13px;
   color: var(--lp-faint);
 }
 
 .lp-alert-summary {
   margin: 12px 0 0;
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.55;
 }
 
 .lp-alert-next {
   margin: 12px 0 0;
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--lp-muted);
 }
 
@@ -343,10 +347,10 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin: 14px 0 0;
-  padding-top: 14px;
+  margin: 16px 0 0;
+  padding-top: 16px;
   border-top: 1px solid var(--lp-border);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 
 .lp-alert-facts dt {
@@ -374,30 +378,60 @@
 }
 
 .lp-section-lede {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   max-width: 36em;
   color: var(--lp-muted);
 }
 
-/* The app's own dashboard components. */
+/* The app's own dashboard components. No frame of its own: the cards
+   inside already group the content, and another border made it four
+   boxes deep. */
 .lp-dash {
   display: grid;
   gap: 16px;
   margin-top: 40px;
-  padding: 20px;
-  border: 1px solid var(--lp-border);
-  border-radius: 12px;
-  background: var(--lp-bg);
+}
+
+/* KPIs 2x2 on the left, the alert list on the right, so the whole preview
+   fits one screen. The alert card is taken out of flow (absolute) so the
+   KPI block sets the row height; extra rows fade out at the bottom. */
+.lp-dash-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 16px;
 }
 
 .lp-dash-kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
-.lp-dash .tp-kpi-card {
-  cursor: default;
+.lp-kpi-level {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--lp-muted);
+}
+
+.lp-dash-alerts {
+  position: relative;
+  min-height: 280px;
+}
+
+.lp-dash-alerts > .tp-card {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-dash-alerts > .tp-card::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 48px;
+  background: linear-gradient(transparent, var(--lp-surface));
+  pointer-events: none;
 }
 
 /* How it works: a real sequence, with a line drawn through it once. */
@@ -416,8 +450,8 @@
 .lp-steps::before {
   content: "";
   position: absolute;
-  top: 15px;
-  left: 15px;
+  top: 16px;
+  left: 16px;
   /* From the first circle to the third: two columns plus two gaps. */
   width: calc((200% + 2 * var(--lp-step-gap)) / 3);
   height: 1px;
@@ -443,11 +477,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 31px;
-  height: 31px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   border: 1px solid var(--lp-accent);
-  background: var(--lp-bg);
+  /* Matches whatever the section sits on, so the line passes behind. */
+  background: var(--lp-section-bg, var(--lp-bg));
   color: var(--lp-accent);
   font-size: 14px;
   font-weight: 600;
@@ -455,7 +490,7 @@
 
 .lp-steps h3,
 .lp-tabs-copy h3 {
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   font-size: 18px;
   font-weight: 600;
 }
@@ -463,13 +498,13 @@
 .lp-steps p,
 .lp-tabs-copy p {
   margin: 8px 0 0;
-  font-size: 15.5px;
+  font-size: 16px;
   color: var(--lp-muted);
 }
 
 /* Feature tabs. */
 .lp-tabs {
-  margin-top: 36px;
+  margin-top: 32px;
 }
 
 .lp-tabs-body {
@@ -487,18 +522,14 @@
 
 .lp-pane {
   min-height: 300px;
-  padding: 22px 24px;
-  border: 1px solid var(--lp-border);
-  border-radius: 10px;
-  background: var(--lp-surface);
-  font-size: 14.5px;
+  font-size: 14px;
   animation: lp-card-in 320ms ease-out both;
 }
 
 .lp-pane-title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 16px;
   font-size: 16px;
@@ -518,13 +549,13 @@
 }
 
 .lp-pane-log {
-  margin: 14px 0 0;
-  padding: 12px 14px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
   border-radius: 8px;
   background: var(--lp-bg);
   border: 1px solid var(--lp-border);
   font-family: var(--lp-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   white-space: pre-wrap;
   color: var(--lp-muted);
 }
@@ -537,7 +568,7 @@
 }
 
 .lp-chip {
-  padding: 6px 12px;
+  padding: 4px 12px;
   border: 1px solid var(--lp-border-strong);
   border-radius: 6px;
   font-size: 13px;
@@ -552,7 +583,7 @@
 
 .lp-pane-history {
   list-style: none;
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   padding: 0;
 }
 
@@ -577,7 +608,7 @@
 
 .lp-pane-table th,
 .lp-pane-table td {
-  padding: 9px 8px;
+  padding: 8px;
   border-top: 1px solid var(--lp-border);
   text-align: right;
   font-weight: 400;
@@ -597,7 +628,7 @@
 
 .lp-pane-search {
   margin-bottom: 16px;
-  padding: 10px 14px;
+  padding: 8px 16px;
   border: 1px solid var(--lp-border-strong);
   border-radius: 8px;
   background: var(--lp-bg);
@@ -609,15 +640,14 @@
 .lp-limits {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px 56px;
-  max-width: 960px;
-  margin: 36px 0 0;
+  gap: 16px;
+  margin: 32px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .lp-limits li {
-  font-size: 15.5px;
+  font-size: 16px;
   color: var(--lp-muted);
 }
 
@@ -639,26 +669,278 @@
   margin-top: 0;
 }
 
+/* The last screen holds the call to action and the footer. */
+.lp-final {
+  border-top: 1px solid var(--lp-border);
+}
+
+.lp-final > .lp-cta {
+  padding-top: clamp(64px, 8vw, 104px);
+  padding-bottom: clamp(64px, 8vw, 104px);
+}
+
 /* ── Footer ──────────────────────────────────────────────────────────── */
 
 .lp-footer {
-  padding: 36px 0 44px;
+  padding: 48px 0 64px;
   border-top: 1px solid var(--lp-border);
   font-size: 14px;
   color: var(--lp-faint);
 }
 
-.lp-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 32px;
+/* Brand on the left, link columns on the right. */
+.lp-footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 32px;
 }
 
-.lp-footer nav {
-  display: flex;
-  gap: 24px;
-  margin-left: auto;
+/* `.lp-footer a` would mute the wordmark; keep it white like the nav. */
+.lp-footer .lp-logo {
+  color: var(--lp-text) !important;
+}
+
+.lp-footer-brand p {
+  margin: 16px 0 0;
+  max-width: 32ch;
+}
+
+.lp-footer-title {
+  margin: 0 0 16px;
+  font-weight: 600;
+  color: var(--lp-text);
+}
+
+.lp-footer ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ── Section rhythm, icons, reading width ───────────────────────────── */
+
+/* One section on a slightly lighter band breaks up the identical
+   hairline-and-gap dividers. Translucent, so the page background still
+   shows through; the step circles stay solid so the line passes behind. */
+.lp-band {
+  --lp-section-bg: #141414;
+  background: rgba(20, 20, 20, 0.6);
+}
+
+.lp-icon-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lp-icon-title svg {
+  flex-shrink: 0;
+  color: var(--lp-muted);
+}
+
+/* Keep paragraphs to a comfortable line length (~65-75 characters). */
+.lp-steps p,
+.lp-tabs-copy p {
+  max-width: 65ch;
+}
+
+/* Counts and timestamps don't shift width as they update. */
+.lp-feed-lines,
+.lp-dash {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── React Bits pieces (components/landing/bits/) ────────────────────── */
+
+/* Page background (SoftAurora): fixed to the viewport behind every
+   section, so it never scrolls away. The sticky nav and the dots sit above
+   it on their own z-index; the content is lifted here. */
+.lp .lp-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.lp > main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Demo button. Beats `.lp a:not(.tp-btn)`, which would turn its text cyan
+   on a cyan fill. */
+.lp a.lp-star-cta {
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--star-border-text);
+}
+
+/* Spotlight cards take the app's flat card look: theme surface and border,
+   no drop shadow, the same 10px radius as the other cards. */
+.lp .spotlight-card {
+  padding: 24px;
+  border-radius: 10px;
+  background-color: var(--lp-surface);
+  box-shadow: none;
+}
+
+.lp .spotlight-card__border {
+  background: var(--lp-border);
+}
+
+/* ── Section entrance ────────────────────────────────────────────────── */
+
+/* Each section's content fades and rises 12px once, as it comes into view
+   (Screen in LandingPage.jsx adds .is-visible). */
+.lp-screen > .lp-wrap {
+  transition:
+    opacity 250ms ease-out,
+    transform 250ms ease-out;
+}
+
+.lp-screen:not(.is-visible) > .lp-wrap {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+/* ── Section dots (desktop only, see the full-screen block below) ─────── */
+
+.lp-dots {
+  display: none;
+  position: fixed;
+  top: 50%;
+  right: 24px;
+  z-index: 30;
+  transform: translateY(-50%);
+}
+
+.lp-dots ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 24px hit area around an 8px dot. */
+.lp-dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.lp-dots button::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lp-border-strong);
+  transition:
+    background 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.lp-dots button:hover::before {
+  background: var(--lp-muted);
+}
+
+.lp-dots button.is-active::before {
+  background: var(--lp-accent);
+  transform: scale(1.25);
+}
+
+/* ── Full-screen sections (desktop) ──────────────────────────────────── */
+
+/* On a wide, tall enough window every section fills the screen below the
+   64px nav, its content centred, and scrolling settles on the nearest
+   section. Phones and short windows keep normal scrolling. */
+@media (min-width: 1001px) and (min-height: 700px) {
+  html.lp-snap-root {
+    /* Proximity: settles on a section when you stop near its edge, but
+       never takes over a scroll in progress. */
+    scroll-snap-type: y proximity;
+    scroll-padding-top: 64px;
+  }
+
+  .lp-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100vh - 64px);
+    min-height: calc(100svh - 64px);
+    padding-top: 32px;
+    padding-bottom: 32px;
+    scroll-snap-align: start;
+  }
+
+  .lp-screen > .lp-wrap {
+    width: 100%;
+  }
+
+  .lp-dash {
+    margin-top: 24px;
+  }
+
+  /* How it works: each step becomes a card, so the sequence holds the
+     screen. The connecting line runs behind the cards (they are opaque),
+     so it shows only in the gaps, through the centre of each circle. */
+  .lp-steps li {
+    min-height: 240px;
+    padding: 24px;
+    border: 1px solid var(--lp-border);
+    border-radius: 10px;
+    background: var(--lp-surface);
+  }
+
+  .lp-steps::before {
+    top: 40px;
+    left: 40px;
+  }
+
+  /* Last screen: the call to action centred in the space above the
+     footer. */
+  .lp-final {
+    padding-bottom: 0;
+  }
+
+  .lp-final > .lp-cta {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding-top: 0;
+    padding-bottom: 0;
+    text-align: center;
+  }
+
+  .lp-final .lp-h2 {
+    font-size: clamp(38px, 4vw, 52px);
+  }
+
+  .lp-final .lp-footer {
+    padding: 32px 0;
+  }
+
+  .lp-dots {
+    display: block;
+  }
+}
+
+/* Short desktop screens (most laptops): the dashboard preview drops the
+   KPI sparklines (the card's last child) so the section still fits one
+   screen; the numbers and the alert list stay. */
+@media (min-width: 1001px) and (min-height: 700px) and (max-height: 900px) {
+  /* !important: the wrapper sets display:flex inline. */
+  .lp-dash .tp-kpi-card > div:last-child {
+    display: none !important;
+  }
 }
 
 /* ── Motion preferences ──────────────────────────────────────────────── */
@@ -676,6 +958,16 @@
     transition: none;
     transform: scaleX(1);
   }
+
+  .lp-screen > .lp-wrap,
+  .lp-dots button::before {
+    transition: none;
+  }
+
+  .lp-screen:not(.is-visible) > .lp-wrap {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ── Small screens ───────────────────────────────────────────────────── */
@@ -686,8 +978,58 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lp-dash-kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Dashboard preview stacks: KPIs above the alert list, which goes back
+     into normal flow at its natural height. */
+  .lp-dash-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lp-dash-alerts {
+    min-height: 0;
+  }
+
+  .lp-dash-alerts > .tp-card {
+    position: static;
+  }
+
+  .lp-dash-alerts > .tp-card::after {
+    display: none;
+  }
+
+  /* How it works becomes a vertical timeline: number on the left, text at
+     full width, and a line from each circle down to the next. */
+  .lp-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .lp-steps::before {
+    display: none;
+  }
+
+  .lp-steps li {
+    padding-left: 48px;
+  }
+
+  .lp-steps li::before {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .lp-steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 32px;
+    bottom: -32px;
+    left: 16px;
+    width: 1px;
+    background: var(--lp-accent);
+    opacity: 0.6;
+  }
+
+  .lp-steps h3 {
+    margin-top: 4px;
   }
 }
 
@@ -696,17 +1038,16 @@
     display: none;
   }
 
-  .lp-steps,
+  .lp-footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lp-footer-brand {
+    grid-column: 1 / -1;
+  }
+
   .lp-limits {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lp-steps::before {
-    display: none;
-  }
-
-  .lp-dash {
-    padding: 12px;
   }
 
   .lp-feed-line {
@@ -720,7 +1061,7 @@
 
   .lp-pane-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+    gap: 4px;
   }
 }
 

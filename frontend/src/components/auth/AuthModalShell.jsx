@@ -17,7 +17,7 @@ export default function AuthModalShell({ children }) {
   return (
     <div className="tp-authmodal-shell" style={{ color: theme.color.text, fontFamily: theme.font.body }}>
       <div className="tp-authmodal-backdrop" aria-hidden="true">
-        <LandingPage />
+        <LandingPage backdrop />
       </div>
       <div className="tp-authmodal-scrim" />
 

@@ -696,7 +696,7 @@ input[type="checkbox"]:focus-visible {
 
 @keyframes tp-kpi-flash {
   0% {
-    background: rgba(8, 144, 177, 0.16);
+    background: rgba(0, 212, 255, 0.16);
   }
   100% {
     background: transparent;
@@ -707,10 +707,46 @@ input[type="checkbox"]:focus-visible {
   animation: tp-kpi-flash 900ms ease-out;
 }
 
+/* KpiCard's value: a brief accent tint on the number itself. */
+@keyframes tp-value-flash {
+  0% {
+    color: #00d4ff;
+  }
+}
+.tp-value-flash {
+  animation: tp-value-flash 900ms ease-out;
+}
+
+/* Alert queue rows (AlertQueueList.jsx): a fixed timestamp column on wide
+   screens; on phones the timestamp gets its own line so the title isn't
+   squeezed down to a word. */
+.tp-aq-time {
+  flex-shrink: 0;
+  width: 108px;
+  padding-top: 2px;
+}
+.tp-aq-meta {
+  padding-left: 118px;
+}
+@media (max-width: 720px) {
+  .tp-aq-head {
+    flex-wrap: wrap;
+  }
+  .tp-aq-time {
+    width: 100%;
+    padding-top: 0;
+  }
+  .tp-aq-meta {
+    flex-wrap: wrap;
+    padding-left: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tp-pulse-dot,
   .tp-pulse-once,
-  .tp-kpi-flash {
+  .tp-kpi-flash,
+  .tp-value-flash {
     animation: none;
   }
 }
