@@ -34,6 +34,7 @@ export default [
         performance: "readonly",
         Element: "readonly",
         getComputedStyle: "readonly",
+        URL: "readonly",
       },
     },
     settings: { react: { version: "detect" } },

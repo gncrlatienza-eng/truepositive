@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
+import { Drawer, DrawerBody, DrawerHeader } from "@/components/base/drawer/drawer";
+import { SkeletonText } from "@/components/base/skeleton/skeleton";
 import * as dashboardApi from "../../api/dashboard";
 import { setPrimaryAgent } from "../../api/agents";
 import { useScope } from "../../context/ScopeContext";
@@ -60,7 +61,8 @@ function titleFor(panel, data) {
   return "Details";
 }
 
-// Right-side drill-in drawer — one endpoint fetched lazily per click,
+// Right-side drill-in drawer (BoardUI Drawer: dims the page, traps focus,
+// closes on Esc or an outside click) — one endpoint fetched lazily per click,
 // matching the mockup's per-panel-type gating (isCriticalPanel/etc) 1:1.
 //
 // Keyed remount by design: switching from e.g. a Severity panel straight to a
@@ -86,14 +88,6 @@ function PanelDrawer({ panel, timeWindow, onClose }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,57 +140,14 @@ function PanelDrawer({ panel, timeWindow, onClose }) {
   }
 
   return (
-    <div
-      className="tp-panel-in"
-      style={{
-        width: 420,
-        flexShrink: 0,
-        borderLeft: `1px solid ${theme.color.border}`,
-        background: theme.color.surface,
-        overflowY: "auto",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          padding: "18px 20px",
-          borderBottom: `1px solid ${theme.color.border}`,
-          position: "sticky",
-          top: 0,
-          background: theme.color.surface,
-          zIndex: 1,
-        }}
-      >
-        <h3 style={{ fontSize: 18, margin: 0 }}>{titleFor(panel, data)}</h3>
-        <span
-          className="tp-panel-close"
-          onClick={onClose}
-          role="button"
-          tabIndex={0}
-          style={{
-            display: "inline-block",
-            fontSize: 22,
-            lineHeight: 1,
-            color: theme.color.textMuted,
-            cursor: "pointer",
-            padding: 2,
-          }}
-        >
-          ×
-        </span>
-      </div>
-
-      <div style={{ padding: 20 }}>
-        {loading && <div style={{ color: theme.color.textFaint, fontSize: 13 }}>Loading…</div>}
+    <Drawer isOpen onOpenChange={(open) => !open && onClose()} placement="end" size="md" className="bui-scope">
+      <DrawerHeader title={titleFor(panel, data)} closeLabel="Close details" />
+      <DrawerBody>
+        {loading && <SkeletonText lines={6} />}
         {!loading && error && (
-          <div style={{ color: theme.color.severity.high, fontSize: 13 }}>
+          <p className="text-body-regular text-status-orange-text">
             Couldn&apos;t load this panel. Try closing and reopening it.
-          </div>
+          </p>
         )}
         {!loading && !error && data && (
           <>
@@ -212,21 +163,7 @@ function PanelDrawer({ panel, timeWindow, onClose }) {
             {panel.type === "agents" && <AgentsPanel data={data} onSetPrimary={handleSetPrimary} />}
           </>
         )}
-      </div>
-      {/* Hints there's more to scroll — sticks to the viewport bottom while
-          scrolling, so it doesn't eat into real content height (marginTop
-          cancels out the space it would otherwise reserve). */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "sticky",
-          bottom: 0,
-          height: 40,
-          marginTop: -40,
-          background: `linear-gradient(to bottom, transparent, ${theme.color.surface})`,
-          pointerEvents: "none",
-        }}
-      />
-    </div>
+      </DrawerBody>
+    </Drawer>
   );
 }

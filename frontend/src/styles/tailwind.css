@@ -5,19 +5,22 @@
  * restyle all of them at once. Theme tokens and utilities only, both in
  * cascade layers, so the app's unlayered CSS still wins wherever the two
  * overlap and BoardUI components can be adopted one page at a time.
+ *
+ * theme.css, typography.css and globals.css are BoardUI's own files as its
+ * installer writes them (keep them unedited so updates apply cleanly).
+ * globals.css is not imported: boardui-components.css is the same file
+ * minus its preflight import and page-level resets.
  */
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-@import "./boardui/theme.css";
-@import "./boardui/typography.css";
+@import "./theme.css";
+@import "./typography.css";
+@import "./boardui-components.css";
 
-/* BoardUI's class-based dark mode; the app is dark-only, so index.html sets
-   class="dark" on <html>. */
-@custom-variant dark (&:where(.dark, .dark *));
-
-/* TruePositive overrides on top of BoardUI's theme. */
+/* TruePositive overrides on top of BoardUI's theme. The app is dark-only;
+   index.html sets class="dark" on <html>. */
 @theme {
   /* Geist for the whole app (BoardUI defaults to Inter via next/font). */
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -39,8 +42,66 @@
   --color-accent-950: var(--color-cyan-950);
 }
 
-/* The page background matches theme.js (#0f0f0f) rather than BoardUI's
-   #121212. Further semantic tokens get mapped as components are adopted. */
+/* Scoped base reset for BoardUI. Its components assume Tailwind's preflight
+   (no default margins, borderless transparent buttons, unstyled lists),
+   which is left out app-wide. Pages rebuilt on BoardUI add `bui-scope` to
+   their root (and to drawers/modals, which render in a portal). :where()
+   keeps specificity at zero and the base layer sits below the utilities,
+   so every component class still wins. */
+@layer base {
+  :where(.bui-scope, .bui-scope *, .bui-scope ::before, .bui-scope ::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  :where(.bui-scope) :where(button, input, select, textarea, optgroup) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+    opacity: 1;
+  }
+
+  :where(.bui-scope) :where(button, [role="button"]) {
+    cursor: pointer;
+  }
+
+  :where(.bui-scope) :where(ol, ul, menu) {
+    list-style: none;
+  }
+
+  :where(.bui-scope) :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+  }
+
+  :where(.bui-scope) :where(table) {
+    border-collapse: collapse;
+    text-indent: 0;
+  }
+
+  :where(.bui-scope) :where(img, svg, video, canvas) {
+    display: block;
+    vertical-align: middle;
+  }
+}
+
+/* Dark semantic tokens mapped onto the app palette (styles/theme.js), so
+   BoardUI cards sit next to the existing ones without a seam. */
 .dark {
-  --color-background-full: #0f0f0f;
+  --color-background-full: #0f0f0f; /* theme.color.background */
+  --color-background-secondary-default: #141414; /* surface: cards */
+  --color-background-secondary-hover: #1a1a1a; /* raised */
+  --color-background-primary-default: #1a1a1a;
+  --color-stat-card-icon-background: #1a1a1a;
+  --color-border-table: #262626; /* border */
+  --color-separator-border: #262626;
+  --color-border-button-default: #333333; /* borderStrong */
+  --color-text-secondary: #999999; /* textMuted, 6.5:1 on cards */
+  --color-text-tertiary: #8a8a8a; /* 5.0:1 on #1a1a1a (theme's #666 is 3.2:1) */
 }

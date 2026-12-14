@@ -1,0 +1,41 @@
+import { cx } from "@/utils/cx";
+
+// Card shell for the Overview (UI overhaul, phase 2): BoardUI surface and
+// border tokens, a headline-size title, and an optional action on the right.
+export function OverviewCard({ title, action, className, bodyClassName, children, ...rest }) {
+  return (
+    <section
+      className={cx(
+        "flex min-w-0 flex-col rounded-2xl border border-border-table bg-background-secondary-default",
+        className,
+      )}
+      {...rest}
+    >
+      {(title || action) && (
+        <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
+          {title && <h2 className="text-headline-medium text-text-primary">{title}</h2>}
+          {action}
+        </header>
+      )}
+      <div className={cx("min-w-0 flex-1", bodyClassName)}>{children}</div>
+    </section>
+  );
+}
+
+// Severity uses one colour each; alert status deliberately avoids those
+// colours so "open" no longer reads as a Medium severity.
+export const SEVERITY_CHIP = { critical: "rose", high: "orange", medium: "yellow", ok: "lime" };
+export const STATUS_CHIP = { open: "neutral", ack: "cyan", escalated: "orange", resolved: "lime" };
+
+// Plain-text link-style action for a card header ("Details").
+export function CardAction({ onPress, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onPress}
+      className="cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-0.5 text-body-medium text-accent-400 outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+    >
+      {children}
+    </button>
+  );
+}

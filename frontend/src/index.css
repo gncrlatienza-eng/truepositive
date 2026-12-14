@@ -63,21 +63,27 @@ body {
   background: transparent;
 }
 
-h1,
-h2,
-h3 {
-  margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
+/* Element defaults sit in Tailwind's base layer (declared in
+   styles/tailwind.css) so BoardUI's type and colour utilities can override
+   them; unlayered, they would beat every utility. Pages that style these
+   elements inline or with their own classes are unaffected. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
 
-button {
-  font-family: inherit;
-}
+  button {
+    font-family: inherit;
+  }
 
-a {
-  color: inherit;
+  a {
+    color: inherit;
+  }
 }
 
 /* Shared form + button chrome (frontend/src/components/auth/fields.jsx) */
