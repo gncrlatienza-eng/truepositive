@@ -21,11 +21,14 @@ export function SeverityCard({ bars, onSelect, note }) {
       className="h-full"
       bodyClassName="flex items-center justify-center"
     >
-      <div className="flex w-full flex-wrap items-end justify-center gap-6 px-5 pt-2 pb-5">
+      {/* Donut and legend side by side, so this card is about as tall as
+          its neighbours instead of stacking into a tall card that leaves
+          the others with empty space underneath. */}
+      <div className="flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-3 px-5 pt-1 pb-5">
         <DonutChart
           segments={segments}
-          size={180}
-          thickness={20}
+          size={150}
+          thickness={16}
           centerLabel="active"
           onSelect={onSelect}
           legendContainerID="overview-severity-legend"

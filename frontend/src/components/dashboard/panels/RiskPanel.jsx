@@ -1,13 +1,10 @@
 import { theme } from "../../../styles/theme";
+import { severityLabel } from "../../../utils/severity";
 import { RadialGauge } from "../../charts/RadialGauge";
-import { BigStat, Section } from "./PanelPrimitives";
+import { BigStat, KeyValueList, Note, PanelStack, Section } from "./PanelPrimitives";
 
-const LEVEL_COLORS = {
-  High: theme.color.severity.critical,
-  Elevated: theme.color.severity.high,
-  Moderate: theme.color.severity.medium,
-  Low: theme.color.severity.ok,
-};
+// Risk level → the severity whose status colour it borrows.
+const LEVEL_SEVERITY = { High: "critical", Elevated: "high", Moderate: "medium", Low: "ok" };
 
 // Same bands the text line below states — 40+ is "High" with no ceiling, so
 // the gauge's scale caps at 60 (needle pins there for anything past it).
@@ -20,42 +17,29 @@ const RISK_BANDS = [
 
 export default function RiskPanel({ data }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+    <PanelStack>
+      <div className="flex items-center gap-4">
         <RadialGauge value={data.score} bands={RISK_BANDS} size={110} thickness={12} />
-        <BigStat value={data.score} label={data.level} color={LEVEL_COLORS[data.level]} />
+        <BigStat value={data.score} label={data.level} severity={LEVEL_SEVERITY[data.level]} />
       </div>
-      <div style={{ fontSize: 13, color: theme.color.textFaint, lineHeight: 1.5 }}>
-        Weighted score: Critical ×4, High ×2, Medium ×1, OK ×0.3 — over currently active (non-resolved) alerts. Bands:
+      <Note>
+        Weighted score: Critical ×4, High ×2, Medium ×1, OK ×0.3, over currently active (not resolved) alerts. Bands:
         0–8 Low, 8–20 Moderate, 20–40 Elevated, 40+ High.
-      </div>
+      </Note>
       <Section title="Breakdown">
-        {data.breakdown.map((row) => (
-          <div
-            key={row.severity}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 14,
-              padding: "6px 0",
-              borderBottom: `1px solid ${theme.color.border}`,
-              textTransform: "capitalize",
-            }}
-          >
-            <span>{row.severity}</span>
-            <span style={{ color: theme.color.textMuted }}>
-              {row.count} × {row.weight} = {row.contribution}
-            </span>
-          </div>
-        ))}
+        <KeyValueList
+          rows={data.breakdown.map((row) => ({
+            key: row.severity,
+            label: severityLabel(row.severity),
+            value: `${row.count} × ${row.weight} = ${row.contribution}`,
+          }))}
+        />
       </Section>
       {data.top_rule && (
         <Section title="Top contributing rule">
-          <div style={{ fontSize: 14 }}>
-            {data.top_rule.label} — {data.top_rule.count} alerts
-          </div>
+          <KeyValueList rows={[{ key: "rule", label: data.top_rule.label, value: `${data.top_rule.count} alerts` }]} />
         </Section>
       )}
-    </div>
+    </PanelStack>
   );
 }

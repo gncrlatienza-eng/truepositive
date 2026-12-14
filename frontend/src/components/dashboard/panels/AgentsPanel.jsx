@@ -1,80 +1,70 @@
-import { theme } from "../../../styles/theme";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { cx } from "@/utils/cx";
 import { formatTimestamp } from "../../../utils/format";
-import { Badge } from "../../common/Badge";
-import { EmptyNote, Section } from "./PanelPrimitives";
+import { EmptyNote, PanelStack, Section } from "./PanelPrimitives";
 
-const STATUS_COLORS = {
-  connected: theme.color.severity.ok,
-  disconnected: theme.color.severity.high,
-  pending: theme.color.textMuted,
-};
+const STATUS_CHIP = { connected: "lime", disconnected: "orange", pending: "neutral" };
 
-// Backs the status banner's "Agents online X/Y" drill-down — GET
+// Backs the status strip's "Agents online X/Y" drill-down — GET
 // /dashboard/panels/agents (Sprint 7), which enriches the plain agent list
 // with real per-agent event/alert counts for the current window and the
 // is_primary flag, instead of just connection status.
 export default function AgentsPanel({ data, onSetPrimary }) {
   const agents = data?.agents || [];
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <PanelStack>
       <Section title={`${agents.length} agent${agents.length === 1 ? "" : "s"}`}>
         {agents.length === 0 ? (
           <EmptyNote>No agents deployed yet.</EmptyNote>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <ul className="flex flex-col gap-2">
             {agents.map((a) => (
-              <div
+              <li
                 key={a.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                  padding: "10px 12px",
-                  border: `1px solid ${a.is_primary ? theme.color.accent : theme.color.border}`,
-                  borderRadius: theme.radius.md,
-                }}
+                className={cx(
+                  "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5",
+                  a.is_primary ? "border-accent-400/60" : "border-border-table",
+                )}
               >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <div style={{ fontSize: 14, fontWeight: 600 }}>{a.name}</div>
-                    {a.is_primary && <Badge color={theme.color.accent}>Primary</Badge>}
-                    {a.is_relay_child && <Badge color={theme.color.textMuted}>Relay child</Badge>}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="text-body-medium text-text-primary">{a.name}</p>
+                    {a.is_primary && (
+                      <Chip variant="bold" color="cyan">
+                        Primary
+                      </Chip>
+                    )}
+                    {a.is_relay_child && (
+                      <Chip variant="bold" color="neutral">
+                        Relay child
+                      </Chip>
+                    )}
                   </div>
-                  <div style={{ fontSize: 12, color: theme.color.textFaint }}>
+                  <p className="text-body-2-regular text-text-tertiary">
                     {a.hostname || "not registered yet"}
                     {a.last_seen_at ? ` · last seen ${formatTimestamp(a.last_seen_at)}` : ""}
-                  </div>
-                  <div style={{ fontSize: 12, color: theme.color.textFaint, marginTop: 2 }}>
+                  </p>
+                  <p className="text-body-2-regular text-text-tertiary">
                     {a.event_count.toLocaleString()} event{a.event_count === 1 ? "" : "s"} ·{" "}
                     {a.alert_count.toLocaleString()} alert{a.alert_count === 1 ? "" : "s"} this window
-                  </div>
+                  </p>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                  <Badge color={STATUS_COLORS[a.status]}>{a.status}</Badge>
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <Chip variant="bold" color={STATUS_CHIP[a.status] ?? "neutral"}>
+                    {a.status}
+                  </Chip>
                   {!a.is_primary && !a.is_relay_child && onSetPrimary && (
-                    <button
-                      type="button"
-                      onClick={() => onSetPrimary(a.id)}
-                      style={{
-                        background: "none",
-                        border: `1px solid ${theme.color.border}`,
-                        borderRadius: theme.radius.sm,
-                        color: theme.color.textMuted,
-                        fontSize: 11,
-                        padding: "4px 8px",
-                        cursor: "pointer",
-                      }}
-                    >
+                    <Button variant="secondary" size="xs" onClick={() => onSetPrimary(a.id)}>
                       Mark as primary
-                    </button>
+                    </Button>
                   )}
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </Section>
-    </div>
+    </PanelStack>
   );
 }
