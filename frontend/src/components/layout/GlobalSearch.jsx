@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Search, X } from "lucide-react";
 import { theme } from "../../styles/theme";
 import { listLogs } from "../../api/logs";
 import { listAlerts, listRules } from "../../api/alerts";
@@ -107,8 +108,9 @@ function ResultRow({ onClick, primary, secondary, severity }) {
 // `q` param the Logs/Alerts pages' own search boxes already use
 // (GET /logs?q=, GET /alerts?q=) plus rules (GET /alerts/rules?q=), so
 // there's no new backend surface here, just wiring the existing one up.
-export default function GlobalSearch() {
+export default function GlobalSearch({ compact = false }) {
   const [q, setQ] = useState("");
+  const [expanded, setExpanded] = useState(false);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(EMPTY);
@@ -163,7 +165,14 @@ export default function GlobalSearch() {
     return () => clearTimeout(timer);
   }, [q]);
 
+  function closeCompact() {
+    setOpen(false);
+    setExpanded(false);
+    setQ("");
+  }
+
   function goTo(path) {
+    setExpanded(false);
     setOpen(false);
     setQ("");
     navigate(path);
@@ -172,6 +181,7 @@ export default function GlobalSearch() {
   function handleKeyDown(e) {
     if (e.key === "Escape") {
       setOpen(false);
+      setExpanded(false);
       inputRef.current?.blur();
     } else if (e.key === "Enter" && q.trim().length >= MIN_CHARS) {
       // No single result selected — Enter defaults to the broadest surface
@@ -183,8 +193,37 @@ export default function GlobalSearch() {
   const query = q.trim();
   const hasResults = results.logs.items.length || results.alerts.items.length || results.rules.items.length;
 
+  if (compact && !expanded) {
+    return (
+      <button
+        type="button"
+        aria-label="Search"
+        onClick={() => setExpanded(true)}
+        className="bui-scope flex size-10 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+      >
+        <Search size={20} strokeWidth={1.6} aria-hidden="true" />
+      </button>
+    );
+  }
+
+  const overlayStyle = compact
+    ? {
+        position: "fixed",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 64,
+        padding: "0 8px",
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        background: theme.color.surface,
+        zIndex: 250,
+      }
+    : { position: "relative" };
+
   return (
-    <div ref={boxRef} style={{ position: "relative" }}>
+    <div ref={boxRef} style={overlayStyle}>
       <div
         className={`tp-topbar-search tp-glass-subtle tp-glass-subtle-text${boxHover.hovered ? " tp-hover-brighten" : ""}`}
         onMouseEnter={boxHover.onMouseEnter}
@@ -195,12 +234,14 @@ export default function GlobalSearch() {
           gap: 9,
           borderRadius: 7,
           padding: "8px 10px 8px 12px",
-          width: 220,
+          width: compact ? "auto" : 220,
+          flex: compact ? 1 : undefined,
           boxSizing: "border-box",
         }}
       >
         <input
           ref={inputRef}
+          autoFocus={compact}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -220,20 +261,32 @@ export default function GlobalSearch() {
             fontFamily: "inherit",
           }}
         />
-        <span
-          style={{
-            fontSize: 11,
-            fontFamily: theme.font.mono,
-            color: theme.color.textMuted,
-            border: `1px solid ${theme.color.border}`,
-            borderRadius: 3,
-            padding: "1px 5px",
-            flexShrink: 0,
-          }}
-        >
-          ⌘K
-        </span>
+        {!compact && (
+          <span
+            style={{
+              fontSize: 11,
+              fontFamily: theme.font.mono,
+              color: theme.color.textMuted,
+              border: `1px solid ${theme.color.border}`,
+              borderRadius: 3,
+              padding: "1px 5px",
+              flexShrink: 0,
+            }}
+          >
+            ⌘K
+          </span>
+        )}
       </div>
+      {compact && (
+        <button
+          type="button"
+          aria-label="Close search"
+          onClick={closeCompact}
+          className="bui-scope flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-secondary outline-none hover:bg-background-secondary-hover"
+        >
+          <X size={20} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+      )}
 
       {open && query.length >= MIN_CHARS && (
         <div
@@ -241,8 +294,9 @@ export default function GlobalSearch() {
           style={{
             position: "absolute",
             top: "calc(100% + 6px)",
-            right: 0,
-            width: 360,
+            right: compact ? 8 : 0,
+            left: compact ? 8 : undefined,
+            width: compact ? "auto" : 360,
             maxHeight: 420,
             overflowY: "auto",
             background: theme.color.raised,
