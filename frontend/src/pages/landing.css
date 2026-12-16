@@ -474,6 +474,9 @@
   gap: clamp(32px, 5vw, 64px);
   align-items: start;
   margin-top: 28px;
+  /* One height for every tab, so the section (which is vertically centred)
+     and the tab row above never move when the tab changes. */
+  min-height: 400px;
 }
 
 .lp-tabs-copy h3 {
@@ -807,6 +810,7 @@
   .lp-hero-grid,
   .lp-tabs-body {
     grid-template-columns: minmax(0, 1fr);
+    min-height: 600px;
   }
 
   /* Dashboard preview stacks: KPIs above the alert list, which goes back
