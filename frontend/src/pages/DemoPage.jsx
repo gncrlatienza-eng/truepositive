@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { theme } from "../styles/theme";
 import { useAuth } from "../context/AuthContext";
 import { apiErrorMessage } from "../utils/api";
 import AuthModalShell from "../components/auth/AuthModalShell";
-import { ErrorBanner } from "../components/auth/fields";
+import { Spinner } from "@/components/base/spinner/spinner";
 
 // /demo: signs straight into the read-only demo workspace, so the README and
 // landing page can link to a working dashboard with no signup.
@@ -25,17 +24,20 @@ export default function DemoPage() {
 
   return (
     <AuthModalShell>
-      <h2 style={{ fontSize: 30 }}>TruePositive demo</h2>
+      <h1 className="m-0 text-title-1-semibold text-text-primary">TruePositive demo</h1>
       {error ? (
         <>
-          <ErrorBanner>{error}</ErrorBanner>
-          <Link to="/" style={{ color: theme.color.accent, fontSize: 14 }}>
+          <p role="alert" className="mt-3 mb-4 text-body-regular text-status-rose-text">
+            {error}
+          </p>
+          <Link to="/" className="text-body-regular text-accent-400">
             ← Back
           </Link>
         </>
       ) : (
-        <p style={{ fontSize: 16, color: theme.color.textMuted, marginTop: theme.space[3] }}>
-          Opening the demo workspace… The server may take up to a minute to wake up.
+        <p className="mt-3 mb-0 flex items-center gap-3 text-body-regular text-text-secondary">
+          <Spinner size="sm" aria-label="Opening the demo" />
+          Opening the demo workspace. The server may take up to a minute to wake up.
         </p>
       )}
     </AuthModalShell>

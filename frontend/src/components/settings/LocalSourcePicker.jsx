@@ -153,7 +153,14 @@ export default function LocalSourcePicker({
             />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div
-                style={{ display: "flex", alignItems: "center", gap: theme.space[2], fontSize: 14, fontWeight: 600 }}
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: theme.space[2],
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}
               >
                 {entry.name}
                 {alreadyAdded && <Badge color={theme.color.severity.ok}>Already added</Badge>}

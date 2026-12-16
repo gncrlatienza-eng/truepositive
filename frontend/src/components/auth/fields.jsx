@@ -2,33 +2,26 @@ import { Link } from "react-router-dom";
 import { theme } from "../../styles/theme";
 import { Button as BoardButton } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
+import { FIELD } from "../common/Input";
 
 export function Field({ label, hint, error, children }) {
   return (
-    <label style={{ display: "block", marginBottom: theme.space[4] }}>
-      {label && (
-        <div style={{ fontSize: 15, fontWeight: 600, color: theme.color.textMuted, marginBottom: theme.space[2] }}>
-          {label}
-        </div>
-      )}
+    <label className="bui-scope mb-4 block">
+      {label && <div className="mb-1 text-body-medium text-text-secondary">{label}</div>}
       {children}
-      {hint && !error && (
-        <div style={{ fontSize: 13, color: theme.color.textFaint, marginTop: theme.space[1] }}>{hint}</div>
-      )}
-      {error && (
-        <div style={{ fontSize: 13, color: theme.color.severity.critical, marginTop: theme.space[1] }}>{error}</div>
-      )}
+      {hint && !error && <div className="mt-1 text-body-2-regular text-text-tertiary">{hint}</div>}
+      {error && <div className="mt-1 text-body-2-regular text-status-rose-text">{error}</div>}
     </label>
   );
 }
 
 export function TextInput({ className = "", style, ...props }) {
-  return <input {...props} className={`tp-input ${className}`.trim()} style={style} />;
+  return <input {...props} className={cx(FIELD, className)} style={style} />;
 }
 
 export function Select({ children, className = "", style, ...props }) {
   return (
-    <select {...props} className={`tp-input ${className}`.trim()} style={style}>
+    <select {...props} className={cx(FIELD, "cursor-pointer", className)} style={style}>
       {children}
     </select>
   );

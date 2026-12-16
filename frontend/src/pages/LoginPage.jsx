@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { theme } from "../styles/theme";
 import { useAuth } from "../context/AuthContext";
 import { apiErrorMessage } from "../utils/api";
 import AuthModalShell from "../components/auth/AuthModalShell";
-import { Field, TextInput, PrimaryButton, OutlineButton, OutlineLink, ErrorBanner } from "../components/auth/fields";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Input } from "@/components/base/input/input";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -33,125 +34,71 @@ export default function LoginPage() {
 
   return (
     <AuthModalShell>
-      <h2 style={{ fontSize: 30 }}>Log in to TruePositive</h2>
-      <p
-        style={{ fontSize: 16, color: theme.color.textMuted, marginTop: theme.space[3], marginBottom: theme.space[7] }}
-      >
-        Welcome back — enter your credentials to continue.
-      </p>
+      <h1 className="m-0 text-title-1-semibold text-text-primary">Log in</h1>
+      <p className="mt-1 mb-6 text-body-regular text-text-secondary">Welcome back. Enter your details to continue.</p>
 
-      <ErrorBanner>{error}</ErrorBanner>
-
-      <form onSubmit={handleSubmit}>
-        <Field label="Work email">
-          <TextInput
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter your email"
-          />
-        </Field>
-
-        <Field
-          label={
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>Password</span>
-              <span style={{ color: theme.color.accent, cursor: "pointer" }}>Forgot?</span>
-            </div>
-          }
+      {error && (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-status-rose-text/40 bg-status-rose-background px-3 py-2.5 text-body-regular text-status-rose-text"
         >
-          <div style={{ position: "relative" }}>
-            <TextInput
-              type={showPassword ? "text" : "password"}
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              style={{ paddingRight: 66 }}
-            />
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Input
+          label="Work email"
+          type="email"
+          isRequired
+          autoComplete="email"
+          value={email}
+          onChange={setEmail}
+          placeholder="you@company.com"
+        />
+        <Input
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          isRequired
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          placeholder="Your password"
+          trailingAddon={
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              style={{
-                position: "absolute",
-                right: 6,
-                top: "50%",
-                transform: "translateY(-50%)",
-                padding: "0 12px",
-                background: "none",
-                border: "none",
-                color: theme.color.textMuted,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+              aria-pressed={showPassword}
+              className="min-h-8 cursor-pointer border-0 bg-transparent px-1 text-body-2-medium text-text-secondary hover:text-text-primary"
             >
               {showPassword ? "Hide" : "Show"}
             </button>
-          </div>
-        </Field>
-
-        <label
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: theme.space[2],
-            fontSize: 14,
-            color: theme.color.textMuted,
-            marginBottom: theme.space[6],
-          }}
-        >
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          }
+        />
+        <Checkbox isSelected={remember} onChange={setRemember}>
           Keep me signed in for 30 days
-        </label>
-
-        <PrimaryButton type="submit" disabled={submitting}>
-          {submitting ? "Signing in…" : "Continue"}
-        </PrimaryButton>
+        </Checkbox>
+        <Button type="submit" className="w-full" disabled={submitting}>
+          {submitting ? "Signing in…" : "Log in"}
+        </Button>
       </form>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: theme.space[3],
-          margin: `${theme.space[6]}px 0`,
-          color: theme.color.textFaint,
-          fontSize: 13,
-        }}
-      >
-        <div style={{ flex: 1, height: 1, background: theme.color.border }} />
-        OR
-        <div style={{ flex: 1, height: 1, background: theme.color.border }} />
+      <div className="my-5 flex items-center gap-3 text-body-2-regular text-text-tertiary">
+        <span className="h-px flex-1 bg-separator-border" />
+        or
+        <span className="h-px flex-1 bg-separator-border" />
       </div>
 
-      <OutlineButton type="button" disabled title="SSO isn't configured yet">
-        Continue with SSO (Okta)
-      </OutlineButton>
-      <OutlineLink to="/demo" style={{ marginTop: theme.space[3] }}>
+      <Button variant="secondary" className="w-full" onClick={() => navigate("/demo")}>
         Try the live demo (no account needed)
-      </OutlineLink>
+      </Button>
 
-      <div
-        style={{
-          marginTop: theme.space[7],
-          display: "flex",
-          justifyContent: "space-between",
-          fontSize: 14,
-          color: theme.color.textMuted,
-        }}
-      >
-        <Link to="/" style={{ color: theme.color.textMuted }}>
-          ← Back
+      <p className="mt-6 mb-0 text-center text-body-regular text-text-secondary">
+        No account?{" "}
+        <Link to="/onboarding" className="text-accent-400">
+          Create a workspace
         </Link>
-        <span>
-          No account?{" "}
-          <Link to="/onboarding" style={{ color: theme.color.accent }}>
-            Request access
-          </Link>
-        </span>
-      </div>
+      </p>
     </AuthModalShell>
   );
 }
