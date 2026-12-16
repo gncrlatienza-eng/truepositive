@@ -1,46 +1,53 @@
 import { useEffect, useState } from "react";
-import { Braces, ChevronDown, ChevronRight, Laptop, ListFilter, Radar } from "lucide-react";
-import { theme } from "../../styles/theme";
-import { Badge, SeverityBadge } from "../common/Badge";
-import { Button } from "../common/Button";
-import { CollapsibleSection } from "../common/CollapsibleSection";
+import { Laptop, ListFilter } from "lucide-react";
+import { severityLabel } from "../../utils/severity";
 import { CopyButton } from "../common/CopyButton";
-import Modal from "../common/Modal";
 import { EventGuide } from "../common/EventGuide";
-import { InfoTooltip } from "../common/InfoTooltip";
 import { LogIntelPanel } from "../logs/LogIntelPanel";
 import { getLog } from "../../api/logs";
-import { mitreTechniqueHelp, STATUS_HELP } from "../../data/mitreGlossary";
+import { mitreTechniqueHelp } from "../../data/mitreGlossary";
 import { formatTimestamp } from "../../utils/format";
 import { useAuth } from "../../context/AuthContext";
 import { useScope } from "../../context/ScopeContext";
 import { useToast } from "../common/Toast";
 import { listIncidents, linkAlert, createIncident } from "../../api/incidents";
+import { NEXT_LABEL, NEXT_STATUS, STATUS_LABEL } from "./alertMeta";
+import { SEVERITY_CHIP, STATUS_CHIP } from "../overview/OverviewCard";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Drawer, DrawerBody, DrawerHeader } from "@/components/base/drawer/drawer";
+import { Select, SelectItem } from "@/components/base/select/select";
 
-const STATUS_COLORS = {
-  open: theme.color.textMuted,
-  ack: theme.color.accent,
-  escalated: theme.color.severity.high,
-  resolved: theme.color.severity.ok,
-};
-
-// Same OPEN -> ACK -> ESCALATED -> RESOLVED progression the mockup implies,
-// plus a reopen path — the backend itself doesn't enforce a state machine
-// (any status is settable via PATCH), this is just the UI's suggested flow.
-const NEXT_STATUS = { open: "ack", ack: "escalated", escalated: "resolved" };
-const NEXT_LABEL = { open: "Acknowledge", ack: "Escalate", escalated: "Resolve" };
-
-function Field({ label, children }) {
+// A collapsed section: secondary facts stay one click away instead of all
+// competing for attention at once.
+function Section({ title, onToggle, children }) {
   return (
-    <div>
-      <div style={{ fontSize: 11, fontWeight: 600, color: theme.color.textMuted, textTransform: "uppercase" }}>
-        {label}
+    <details className="group border-t border-border-table py-3" onToggle={(e) => onToggle?.(e.currentTarget.open)}>
+      <summary className="cursor-pointer list-none text-body-medium text-text-secondary outline-none marker:hidden hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
+        {title}
+      </summary>
+      <div className="pt-3">{children}</div>
+    </details>
+  );
+}
+
+function TextBlock({ children, copyValue, copyLabel, mono }) {
+  return (
+    <div className="relative rounded-xl border border-border-table bg-background-primary-default p-3 pr-10">
+      <div
+        className={mono ? "font-mono text-body-2-regular whitespace-pre-wrap" : "text-body-regular whitespace-pre-wrap"}
+      >
+        {children}
       </div>
-      <div style={{ fontSize: 14, marginTop: 2 }}>{children}</div>
+      <div className="absolute top-2 right-2">
+        <CopyButton value={copyValue} label={copyLabel} />
+      </div>
     </div>
   );
 }
 
+// The alert window, opened from the Alerts page and from the Overview's
+// "Needs attention" list. Props are unchanged so both callers keep working.
 export default function AlertDetailModal({
   open,
   onClose,
@@ -97,6 +104,8 @@ export default function AlertDetailModal({
   const device = sourceLog?.agent_id ? agents.find((a) => a.id === sourceLog.agent_id) : null;
   const rawEntries = sourceLog?.raw && typeof sourceLog.raw === "object" ? Object.entries(sourceLog.raw) : [];
   const rawText = rawEntries.length > 0 ? JSON.stringify(sourceLog.raw, null, 2) : null;
+  // One quiet facts line instead of a nine-field grid.
+  const facts = [ruleName, device?.name, formatTimestamp(alert.created_at)].filter(Boolean);
 
   function handleViewDeviceAlerts() {
     if (!device) return;
@@ -141,263 +150,147 @@ export default function AlertDetailModal({
   }
 
   return (
-    <Modal open={open} onClose={onClose} title={alert.title} width={680}>
-      <div
-        style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: theme.space[4], marginBottom: theme.space[5] }}
-      >
-        <Field label="Severity">
-          <SeverityBadge severity={alert.severity} />
-        </Field>
-        <Field label="Status">
-          <span style={{ display: "inline-flex", alignItems: "center" }}>
-            <Badge color={STATUS_COLORS[alert.status]}>{alert.status}</Badge>
-            {STATUS_HELP[alert.status] && <InfoTooltip text={STATUS_HELP[alert.status]} />}
-          </span>
-        </Field>
-        <Field label="Rule">{ruleName || "—"}</Field>
-        <Field label="MITRE technique">
-          {mitreTechnique ? (
-            <span style={{ display: "inline-flex", alignItems: "center" }}>
-              <Badge color={theme.color.accent}>{mitreTechnique}</Badge>
-              <InfoTooltip text={mitreTechniqueHelp(mitreTechnique)} />
-            </span>
-          ) : (
-            <span style={{ color: theme.color.textFaint }}>—</span>
-          )}
-        </Field>
-        <Field label="Assignee">{isMine ? "You" : alert.assignee_id ? "Assigned" : "Unassigned"}</Field>
-        <Field label="Created">{formatTimestamp(alert.created_at)}</Field>
-        <Field label="Updated">{formatTimestamp(alert.updated_at)}</Field>
-        <Field label="Device">
-          {device ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Laptop size={13} color={theme.color.textMuted} />
-              {device.name}
-            </span>
-          ) : (
-            <span style={{ color: theme.color.textFaint }}>—</span>
-          )}
-        </Field>
-        {alert.incident_id && (
-          <Field label="Incident">
-            <span style={{ fontSize: 12, color: theme.color.accent }}>Linked ✓</span>
-          </Field>
-        )}
-      </div>
+    <Drawer
+      isOpen={open}
+      onOpenChange={(o) => !o && onClose()}
+      placement="end"
+      size="lg"
+      className="bui-scope"
+      aria-label={alert.title}
+    >
+      <DrawerHeader title={alert.title} closeLabel="Close alert" />
+      <DrawerBody>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip variant="bold" color={SEVERITY_CHIP[alert.severity] ?? "neutral"}>
+              {severityLabel(alert.severity)}
+            </Chip>
+            <Chip variant="bold" color={STATUS_CHIP[alert.status] ?? "neutral"}>
+              {STATUS_LABEL[alert.status] ?? alert.status}
+            </Chip>
+            {alert.incident_id && <span className="text-body-2-regular text-text-tertiary">Linked to an incident</span>}
+          </div>
+          <p className="m-0 text-body-2-regular text-text-tertiary">{facts.join(" · ")}</p>
 
-      {alert.description && (
-        <div style={{ marginBottom: theme.space[5], position: "relative" }}>
-          <Field label="Description">
-            <div
-              style={{
-                marginTop: 6,
-                padding: theme.space[3],
-                paddingRight: 32,
-                background: theme.color.background,
-                border: `1px solid ${theme.color.border}`,
-                borderRadius: theme.radius.sm,
-                fontSize: 13,
-                whiteSpace: "pre-wrap",
-              }}
-            >
+          {alert.description && (
+            <TextBlock copyValue={alert.description} copyLabel="Copy description">
               {alert.description}
-            </div>
-          </Field>
-          <div style={{ position: "absolute", top: 22, right: 8 }}>
-            <CopyButton value={alert.description} label="Copy description" />
-          </div>
-        </div>
-      )}
+            </TextBlock>
+          )}
 
-      {sourceLog && (
-        <div style={{ marginBottom: theme.space[5], position: "relative" }}>
-          <Field label="Source log">
-            <div
-              style={{
-                marginTop: 6,
-                padding: theme.space[3],
-                paddingRight: 32,
-                background: theme.color.background,
-                border: `1px solid ${theme.color.border}`,
-                borderRadius: theme.radius.sm,
-                fontSize: 13,
-              }}
-            >
-              <div style={{ color: theme.color.textMuted, marginBottom: 4 }}>
-                {formatTimestamp(sourceLog.timestamp)} · {sourceLog.event_type}
-              </div>
-              <div style={{ fontFamily: theme.font.mono, whiteSpace: "pre-wrap" }}>{sourceLog.message}</div>
-            </div>
-          </Field>
-          <div style={{ position: "absolute", top: 22, right: 8 }}>
-            <CopyButton value={sourceLog.message} label="Copy message" />
-          </div>
-        </div>
-      )}
-
-      {/* Cross-navigation */}
-      <div style={{ display: "flex", gap: theme.space[2], marginBottom: theme.space[4], flexWrap: "wrap" }}>
-        {device && (
-          <Button size="sm" variant="secondary" onClick={handleViewDeviceAlerts}>
-            <Laptop size={13} /> View this device&apos;s alerts
-          </Button>
-        )}
-        {alert.rule_id && onFilterByRule && (
-          <Button size="sm" variant="secondary" onClick={handleViewRuleAlerts}>
-            <ListFilter size={13} /> View all alerts from this rule
-          </Button>
-        )}
-      </div>
-
-      <EventGuide eventType={eventType} />
-
-      {rawText && (
-        <div style={{ marginTop: theme.space[4] }}>
-          <CollapsibleSection
-            icon={Braces}
-            title="Raw data"
-            right={<CopyButton value={rawText} label="Copy raw JSON" />}
-          >
-            <pre
-              style={{
-                margin: 0,
-                fontFamily: theme.font.mono,
-                fontSize: 12,
-                whiteSpace: "pre-wrap",
-                wordBreak: "break-all",
-                color: theme.color.textMuted,
-                maxHeight: 200,
-                overflowY: "auto",
-              }}
-            >
-              {rawText}
-            </pre>
-          </CollapsibleSection>
-        </div>
-      )}
-
-      {sourceLog && (
-        <div style={{ marginTop: theme.space[5] }}>
-          <button
-            type="button"
-            onClick={() => setShowIntel((v) => !v)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              width: "100%",
-              background: "none",
-              border: "none",
-              padding: 0,
-              cursor: "pointer",
-              color: theme.color.text,
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
-            {showIntel ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            <Radar size={14} color={theme.color.accent} />
-            Threat intel enrichment
-          </button>
-          {showIntel && (
-            <div
-              className="tp-mini-pane-enter"
-              style={{
-                marginTop: theme.space[3],
-                padding: theme.space[4],
-                border: `1px solid ${theme.color.border}`,
-                borderRadius: theme.radius.sm,
-                background: theme.color.background,
-              }}
-            >
-              <LogIntelPanel open={open && showIntel} text={sourceLog.message} />
+          {sourceLog && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-body-medium text-text-secondary">Source log</span>
+              <TextBlock copyValue={sourceLog.message} copyLabel="Copy message" mono>
+                <span className="block font-sans text-text-tertiary">
+                  {formatTimestamp(sourceLog.timestamp)} · {sourceLog.event_type}
+                </span>
+                {sourceLog.message}
+              </TextBlock>
             </div>
           )}
-        </div>
-      )}
 
-      {/* Link-to-incident inline picker — shown when "Link to incident" is clicked */}
-      {showLinkPicker && !alert.incident_id && (
-        <div
-          style={{
-            marginTop: theme.space[4],
-            padding: theme.space[4],
-            border: `1px solid ${theme.color.accent}`,
-            borderRadius: theme.radius.md,
-            background: "rgba(8,145,178,0.05)",
-          }}
-        >
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: theme.space[3] }}>Link to incident</div>
-          <div style={{ display: "flex", gap: theme.space[2], marginBottom: theme.space[3] }}>
-            <select
-              value={selectedIncidentId}
-              onChange={(e) => setSelectedIncidentId(e.target.value)}
-              className="tp-field-input"
-              style={{ flex: 1, fontSize: 13 }}
-            >
-              <option value="">Select an existing incident…</option>
-              {openIncidents.map((inc) => (
-                <option key={inc.id} value={inc.id}>
-                  [{inc.status}] {inc.title}
-                </option>
-              ))}
-            </select>
-            <Button size="sm" disabled={!selectedIncidentId || linking} onClick={handleLinkToExisting}>
-              {linking ? "Linking…" : "Link"}
+          {/* One primary action: the next step. Resolve is offered separately
+              only where it isn't already the next step. */}
+          <div className="flex flex-wrap gap-2">
+            {nextStatus && <Button onClick={() => onUpdate({ status: nextStatus })}>{NEXT_LABEL[alert.status]}</Button>}
+            {(alert.status === "open" || alert.status === "ack") && (
+              <Button variant="secondary" onClick={() => onUpdate({ status: "resolved" })}>
+                Resolve
+              </Button>
+            )}
+            {alert.status === "resolved" && <Button onClick={() => onUpdate({ status: "open" })}>Reopen</Button>}
+            <Button variant="secondary" onClick={() => onUpdate({ assignee_id: isMine ? null : user?.id })}>
+              {isMine ? "Unassign" : "Assign to me"}
             </Button>
+            {!alert.incident_id && (
+              <Button variant="secondary" onClick={() => setShowLinkPicker((v) => !v)}>
+                {showLinkPicker ? "Cancel link" : "Link to incident"}
+              </Button>
+            )}
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: theme.space[3] }}>
-            <div style={{ flex: 1, height: 1, background: theme.color.border }} />
-            <span style={{ fontSize: 12, color: theme.color.textMuted }}>or</span>
-            <div style={{ flex: 1, height: 1, background: theme.color.border }} />
-          </div>
-          <div style={{ marginTop: theme.space[3] }}>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={linking}
-              onClick={handleCreateIncident}
-              style={{ width: "100%" }}
-            >
-              {linking ? "Creating…" : `New incident from this alert`}
-            </Button>
-          </div>
-          <div style={{ marginTop: theme.space[3], display: "flex", justifyContent: "flex-end" }}>
-            <Button size="sm" variant="secondary" onClick={() => setShowLinkPicker(false)}>
-              Cancel
-            </Button>
+
+          {showLinkPicker && !alert.incident_id && (
+            <div className="flex flex-col gap-3 rounded-xl border border-border-table bg-background-primary-default p-4">
+              <span className="text-body-medium text-text-primary">Link to incident</span>
+              <div className="flex gap-2">
+                <Select
+                  aria-label="Existing incident"
+                  className="min-w-0 flex-1"
+                  popoverClassName="bui-scope"
+                  placeholder="Select an existing incident"
+                  selectedKey={selectedIncidentId || null}
+                  onSelectionChange={(key) => setSelectedIncidentId(key ? String(key) : "")}
+                >
+                  {openIncidents.map((inc) => (
+                    <SelectItem key={inc.id} id={inc.id}>
+                      {`[${inc.status}] ${inc.title}`}
+                    </SelectItem>
+                  ))}
+                </Select>
+                <Button size="small" disabled={!selectedIncidentId || linking} onClick={handleLinkToExisting}>
+                  {linking ? "Linking…" : "Link"}
+                </Button>
+              </div>
+              <Button variant="secondary" size="small" disabled={linking} onClick={handleCreateIncident}>
+                {linking ? "Creating…" : "New incident from this alert"}
+              </Button>
+            </div>
+          )}
+
+          <div className="flex flex-col">
+            {(device || (alert.rule_id && onFilterByRule)) && (
+              <div className="flex flex-wrap gap-2 pb-3">
+                {device && (
+                  <Button variant="secondary" size="small" leadingIcon={Laptop} onClick={handleViewDeviceAlerts}>
+                    This device&apos;s alerts
+                  </Button>
+                )}
+                {alert.rule_id && onFilterByRule && (
+                  <Button variant="secondary" size="small" leadingIcon={ListFilter} onClick={handleViewRuleAlerts}>
+                    All alerts from this rule
+                  </Button>
+                )}
+              </div>
+            )}
+
+            <Section title="Details">
+              <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-body-regular">
+                <dt className="text-text-tertiary">MITRE technique</dt>
+                <dd className="m-0 text-text-primary">
+                  {mitreTechnique ? `${mitreTechnique} — ${mitreTechniqueHelp(mitreTechnique)}` : "—"}
+                </dd>
+                <dt className="text-text-tertiary">Assignee</dt>
+                <dd className="m-0 text-text-primary">
+                  {isMine ? "You" : alert.assignee_id ? "Assigned" : "Unassigned"}
+                </dd>
+                <dt className="text-text-tertiary">Updated</dt>
+                <dd className="m-0 text-text-primary">{formatTimestamp(alert.updated_at)}</dd>
+              </dl>
+            </Section>
+
+            {eventType && (
+              <Section title="About this event">
+                <EventGuide eventType={eventType} />
+              </Section>
+            )}
+
+            {rawText && (
+              <Section title="Raw data">
+                <TextBlock copyValue={rawText} copyLabel="Copy raw JSON" mono>
+                  <span className="block max-h-[200px] overflow-y-auto break-all">{rawText}</span>
+                </TextBlock>
+              </Section>
+            )}
+
+            {sourceLog && (
+              <Section title="Threat intel enrichment" onToggle={setShowIntel}>
+                <LogIntelPanel open={open && showIntel} text={sourceLog.message} />
+              </Section>
+            )}
           </div>
         </div>
-      )}
-
-      <div style={{ display: "flex", gap: theme.space[3], marginTop: theme.space[6], flexWrap: "wrap" }}>
-        {nextStatus && <Button onClick={() => onUpdate({ status: nextStatus })}>{NEXT_LABEL[alert.status]}</Button>}
-        {alert.status !== "resolved" && (
-          <Button variant="secondary" onClick={() => onUpdate({ status: "resolved" })}>
-            Resolve
-          </Button>
-        )}
-        {alert.status === "resolved" && (
-          <Button variant="secondary" onClick={() => onUpdate({ status: "open" })}>
-            Reopen
-          </Button>
-        )}
-        {isMine ? (
-          <Button variant="secondary" onClick={() => onUpdate({ assignee_id: null })}>
-            Unassign
-          </Button>
-        ) : (
-          <Button variant="secondary" onClick={() => onUpdate({ assignee_id: user?.id })}>
-            Assign to me
-          </Button>
-        )}
-        {/* Link-to-incident: show if not yet linked */}
-        {!alert.incident_id && (
-          <Button variant="secondary" onClick={() => setShowLinkPicker((v) => !v)}>
-            {showLinkPicker ? "Cancel link" : "Link to incident"}
-          </Button>
-        )}
-      </div>
-    </Modal>
+      </DrawerBody>
+    </Drawer>
   );
 }
