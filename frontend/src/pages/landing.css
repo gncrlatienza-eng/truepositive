@@ -395,45 +395,6 @@
 /* KPIs 2x2 on the left, the alert list on the right, so the whole preview
    fits one screen. The alert card is taken out of flow (absolute) so the
    KPI block sets the row height; extra rows fade out at the bottom. */
-.lp-dash-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 16px;
-}
-
-.lp-dash-kpis {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.lp-kpi-level {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--lp-muted);
-}
-
-.lp-dash-alerts {
-  position: relative;
-  min-height: 280px;
-}
-
-.lp-dash-alerts > .tp-card {
-  position: absolute;
-  inset: 0;
-}
-
-.lp-dash-alerts > .tp-card::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 48px;
-  background: linear-gradient(transparent, var(--lp-surface));
-  pointer-events: none;
-}
-
 /* How it works: a real sequence, with a line drawn through it once. */
 .lp-steps {
   --lp-step-gap: clamp(28px, 4vw, 56px);
@@ -518,122 +479,6 @@
 .lp-tabs-copy h3 {
   margin-top: 0;
   font-size: 22px;
-}
-
-.lp-pane {
-  min-height: 300px;
-  font-size: 14px;
-  animation: lp-card-in 320ms ease-out both;
-}
-
-.lp-pane-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.lp-pane-row {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--lp-border);
-}
-
-.lp-pane-row span:first-child {
-  color: var(--lp-faint);
-}
-
-.lp-pane-log {
-  margin: 16px 0 0;
-  padding: 12px 16px;
-  border-radius: 8px;
-  background: var(--lp-bg);
-  border: 1px solid var(--lp-border);
-  font-family: var(--lp-mono);
-  font-size: 13px;
-  white-space: pre-wrap;
-  color: var(--lp-muted);
-}
-
-.lp-pane-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.lp-chip {
-  padding: 4px 12px;
-  border: 1px solid var(--lp-border-strong);
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.lp-chip.is-primary {
-  background: var(--lp-accent);
-  border-color: var(--lp-accent);
-  color: #0f0f0f;
-}
-
-.lp-pane-history {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-}
-
-.lp-pane-history li {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--lp-border);
-}
-
-.lp-pane-history li span:first-child,
-.lp-pane-history li span:last-child {
-  color: var(--lp-faint);
-}
-
-.lp-pane-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-
-.lp-pane-table th,
-.lp-pane-table td {
-  padding: 8px;
-  border-top: 1px solid var(--lp-border);
-  text-align: right;
-  font-weight: 400;
-}
-
-.lp-pane-table thead th {
-  border-top: 0;
-  color: var(--lp-faint);
-  font-size: 13px;
-}
-
-.lp-pane-table th[scope="row"],
-.lp-pane-table thead th:first-child {
-  text-align: left;
-  padding-left: 0;
-}
-
-.lp-pane-search {
-  margin-bottom: 16px;
-  padding: 8px 16px;
-  border: 1px solid var(--lp-border-strong);
-  border-radius: 8px;
-  background: var(--lp-bg);
-  font-family: var(--lp-mono);
-  font-size: 14px;
 }
 
 /* Honest limits. */
@@ -933,16 +778,6 @@
   }
 }
 
-/* Short desktop screens (most laptops): the dashboard preview drops the
-   KPI sparklines (the card's last child) so the section still fits one
-   screen; the numbers and the alert list stay. */
-@media (min-width: 1001px) and (min-height: 700px) and (max-height: 900px) {
-  /* !important: the wrapper sets display:flex inline. */
-  .lp-dash .tp-kpi-card > div:last-child {
-    display: none !important;
-  }
-}
-
 /* ── Motion preferences ──────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -950,10 +785,6 @@
   .lp-feed-line,
   .lp-pipeline-pulse,
   .lp-alert,
-  .lp-pane {
-    animation: none;
-  }
-
   .lp-steps::before {
     transition: none;
     transform: scaleX(1);
@@ -980,22 +811,6 @@
 
   /* Dashboard preview stacks: KPIs above the alert list, which goes back
      into normal flow at its natural height. */
-  .lp-dash-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .lp-dash-alerts {
-    min-height: 0;
-  }
-
-  .lp-dash-alerts > .tp-card {
-    position: static;
-  }
-
-  .lp-dash-alerts > .tp-card::after {
-    display: none;
-  }
-
   /* How it works becomes a vertical timeline: number on the left, text at
      full width, and a line from each circle down to the next. */
   .lp-steps {
@@ -1058,19 +873,18 @@
   .lp-feed-id {
     display: none;
   }
-
-  .lp-pane-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-  }
 }
 
 @media (max-width: 480px) {
-  .lp-dash-kpis {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .lp-nav-login {
     display: none;
   }
+}
+
+/* The secondary call to action matches the primary one's height and pill shape. */
+.lp .lp-cta-secondary {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 15px;
 }

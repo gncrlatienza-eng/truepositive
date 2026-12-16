@@ -26,7 +26,9 @@ function slaBreached(a) {
 // because newer, milder alerts arrived. A row opens the alert window; quick
 // actions (Acknowledge / Resolve) show on hover or keyboard focus, and always
 // on touch screens. `refreshKey` changes whenever the Overview reloads.
-export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOpen, onQuickAction }) {
+// `readOnly`: a non-interactive preview (the landing page): rows do not open
+// and there are no quick actions.
+export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOpen, onQuickAction, readOnly = false }) {
   const [criticals, setCriticals] = useState([]);
 
   useEffect(() => {
@@ -60,12 +62,14 @@ export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOp
       title="Needs attention"
       note={criticalCount ? `${criticalCount} critical open` : undefined}
       action={
-        <Link
-          to="/app/alerts"
-          className="rounded-md text-body-medium text-accent-400 no-underline outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
-        >
-          All alerts
-        </Link>
+        readOnly ? undefined : (
+          <Link
+            to="/app/alerts"
+            className="rounded-md text-body-medium text-accent-400 no-underline outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            All alerts
+          </Link>
+        )
       }
       className="h-full"
     >
@@ -73,17 +77,21 @@ export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOp
         aria-label="Alerts that need attention"
         size="sm"
         className="tp-quiet-table"
-        onRowAction={(key) => onOpen?.(key)}
+        onRowAction={readOnly ? undefined : (key) => onOpen?.(key)}
       >
         <TableHeader>
           <TableColumn id="severity">Severity</TableColumn>
           <TableColumn id="title" isRowHeader>
             Alert
           </TableColumn>
-          <TableColumn id="status">Status</TableColumn>
-          <TableColumn id="actions">
-            <span className="sr-only">Actions</span>
+          <TableColumn id="status" className={readOnly ? "max-sm:hidden" : undefined}>
+            Status
           </TableColumn>
+          {!readOnly && (
+            <TableColumn id="actions">
+              <span className="sr-only">Actions</span>
+            </TableColumn>
+          )}
         </TableHeader>
         <TableBody
           items={items}
@@ -92,7 +100,7 @@ export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOp
           )}
         >
           {(a) => (
-            <TableRow id={a.id} className="group cursor-pointer hover:bg-background-secondary-hover">
+            <TableRow id={a.id} className={readOnly ? "" : "group cursor-pointer hover:bg-background-secondary-hover"}>
               <TableCell>
                 <Chip variant="bold" color={SEVERITY_CHIP[a.severity] ?? "neutral"}>
                   {severityLabel(a.severity)}
@@ -108,32 +116,34 @@ export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOp
                   {slaBreached(a) && <span className="text-status-rose-text"> · SLA breached</span>}
                 </span>
               </TableCell>
-              <TableCell>
+              <TableCell className={readOnly ? "max-sm:hidden" : undefined}>
                 <Chip variant="bold" color={STATUS_CHIP[a.status] ?? "neutral"}>
                   {a.status}
                 </Chip>
               </TableCell>
-              <TableCell>
-                {/* The row itself opens the alert window; presses on these
+              {!readOnly && (
+                <TableCell>
+                  {/* The row itself opens the alert window; presses on these
                     buttons must not reach it, so they stop here. */}
-                <span
-                  className="flex justify-end gap-1.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onPointerUp={(e) => e.stopPropagation()}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  onClick={(e) => e.stopPropagation()}
-                  onKeyDown={(e) => e.stopPropagation()}
-                >
-                  {a.status === "open" && (
-                    <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "ack")}>
-                      Acknowledge
+                  <span
+                    className="flex justify-end gap-1.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onPointerUp={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    {a.status === "open" && (
+                      <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "ack")}>
+                        Acknowledge
+                      </Button>
+                    )}
+                    <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "resolved")}>
+                      Resolve
                     </Button>
-                  )}
-                  <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "resolved")}>
-                    Resolve
-                  </Button>
-                </span>
-              </TableCell>
+                  </span>
+                </TableCell>
+              )}
             </TableRow>
           )}
         </TableBody>
