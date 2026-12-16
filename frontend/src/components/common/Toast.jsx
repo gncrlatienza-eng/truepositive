@@ -1,36 +1,22 @@
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useContext } from "react";
+import { Toaster, toast } from "@/components/base/toast/toast";
 
+// The app's toast API (showToast(message, "success" | "error" | "info")),
+// drawn by BoardUI's Toaster: stacked cards with status icons, a countdown
+// that pauses on hover or focus, and a close button.
 const ToastContext = createContext(null);
 
-const AUTO_DISMISS_MS = 4000;
+function showToast(message, variant = "info") {
+  if (variant === "success") toast.success(message);
+  else if (variant === "error") toast.error(message);
+  else toast.info(message);
+}
 
 export function ToastProvider({ children }) {
-  const [toasts, setToasts] = useState([]);
-  const nextId = useRef(0);
-
-  const dismiss = useCallback((id) => {
-    setToasts((current) => current.filter((t) => t.id !== id));
-  }, []);
-
-  const showToast = useCallback(
-    (message, variant = "info") => {
-      const id = nextId.current++;
-      setToasts((current) => [...current, { id, message, variant }]);
-      window.setTimeout(() => dismiss(id), AUTO_DISMISS_MS);
-    },
-    [dismiss],
-  );
-
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      <div className="tp-toast-viewport">
-        {toasts.map((t) => (
-          <div key={t.id} className={`tp-toast tp-toast-${t.variant}`} role="status" onClick={() => dismiss(t.id)}>
-            {t.message}
-          </div>
-        ))}
-      </div>
+      <Toaster className="bui-scope" position="bottom-end" />
     </ToastContext.Provider>
   );
 }
