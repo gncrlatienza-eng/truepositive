@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Menu, Settings2 } from "lucide-react";
+import { LogOut, Menu, Search, Settings2 } from "lucide-react";
 import { theme } from "../../styles/theme";
 import { useAuth } from "../../context/AuthContext";
 import { Avatar } from "@/components/base/avatar/avatar";
@@ -11,22 +11,16 @@ import {
   DropdownPopover,
   DropdownTrigger,
 } from "@/components/base/dropdown/dropdown";
-import GlobalSearch from "./GlobalSearch";
+import { Kbd } from "@/components/base/kbd/kbd";
+import DeviceScope from "./DeviceScope";
+import { ALL_NAV_ITEMS } from "./navConfig";
 
 const ROLE_LABELS = { admin: "Admin", lead: "SOC Lead", analyst: "Analyst", read_only: "Read only" };
 
-const CRUMB_LEAVES = [
-  { prefix: "/app/logs", label: "Logs" },
-  { prefix: "/app/alerts", label: "Alerts" },
-  { prefix: "/app/incidents", label: "Incidents" },
-  { prefix: "/app/reports", label: "Reports" },
-  { prefix: "/app/intel", label: "Threat intel" },
-  { prefix: "/settings", label: "Settings" },
-  { prefix: "/app", label: "Overview" },
-];
-
-function crumbLeafFor(pathname) {
-  return CRUMB_LEAVES.find((c) => pathname.startsWith(c.prefix))?.label || "";
+// The current page's name, from the one nav list the sidebar uses.
+function pageNameFor(pathname) {
+  const match = [...ALL_NAV_ITEMS].sort((a, b) => b.to.length - a.to.length).find((i) => pathname.startsWith(i.to));
+  return match?.label || "";
 }
 
 function UserMenu({ isPhone }) {
@@ -41,7 +35,7 @@ function UserMenu({ isPhone }) {
       >
         <Avatar size="lg" initials={(user?.full_name || "?").slice(0, 1).toUpperCase()} />
         {!isPhone && (
-          <span className="flex flex-col text-left leading-tight">
+          <span className="hidden flex-col text-left leading-tight lg:flex">
             <span className="text-body-medium whitespace-nowrap">{user?.full_name}</span>
             <span className="text-caption-1-medium whitespace-nowrap text-text-secondary">{role}</span>
           </span>
@@ -72,7 +66,7 @@ function UserMenu({ isPhone }) {
   );
 }
 
-export default function TopBar({ isPhone = false, onOpenMenu }) {
+export default function TopBar({ isPhone = false, onOpenMenu, onOpenSearch }) {
   const { org } = useAuth();
   const location = useLocation();
 
@@ -102,7 +96,7 @@ export default function TopBar({ isPhone = false, onOpenMenu }) {
             type="button"
             aria-label="Open menu"
             onClick={onOpenMenu}
-            className="flex size-10 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-primary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="flex size-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-primary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <Menu size={20} strokeWidth={1.6} aria-hidden="true" />
           </button>
@@ -123,18 +117,40 @@ export default function TopBar({ isPhone = false, onOpenMenu }) {
             <Link
               to="/settings"
               title="Org settings"
-              className="flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-1.5 font-mono text-body-medium text-text-primary no-underline hover:bg-background-secondary-hover"
+              className="flex items-center gap-2 rounded-md px-2.5 py-1.5 font-mono text-body-medium whitespace-nowrap text-text-primary no-underline hover:bg-background-secondary-hover"
             >
               <span className="size-[7px] shrink-0 rounded-full" style={{ background: theme.color.severity.ok }} />
               {org?.slug || "workspace"}
             </Link>
-            <span className="text-body-medium text-text-secondary">{crumbLeafFor(location.pathname)}</span>
+            <span className="hidden text-body-medium text-text-secondary xl:inline">
+              {pageNameFor(location.pathname)}
+            </span>
           </>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-3">
-        <GlobalSearch compact={isPhone} />
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <DeviceScope isPhone={isPhone} />
+        {/* Icon button on phones and tablets; a search-style field from 1024px. */}
+        <button
+          type="button"
+          aria-label="Search"
+          onClick={onOpenSearch}
+          className={`flex size-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring ${isPhone ? "" : "lg:hidden"}`}
+        >
+          <Search size={20} strokeWidth={1.6} aria-hidden="true" />
+        </button>
+        {!isPhone && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="hidden h-9 w-56 cursor-pointer items-center gap-2 rounded-lg border border-border-button-default bg-background-primary-default px-2.5 text-body-medium text-text-tertiary outline-none hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring lg:flex"
+          >
+            <Search size={16} strokeWidth={1.6} aria-hidden="true" />
+            <span className="flex-1 text-left">Search or jump to…</span>
+            <Kbd>Ctrl K</Kbd>
+          </button>
+        )}
         {!isPhone && <div className="h-[22px] w-px bg-separator-border" />}
         <UserMenu isPhone={isPhone} />
       </div>
