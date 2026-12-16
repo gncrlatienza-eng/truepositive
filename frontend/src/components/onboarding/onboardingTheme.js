@@ -24,7 +24,7 @@ export const wz = {
   warning: "#d29922",
   onAccentLight: "#ffffff",
   font: {
-    sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif",
+    sans: "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif",
     mono: "'JetBrains Mono', 'SF Mono', 'Courier New', monospace",
   },
 };

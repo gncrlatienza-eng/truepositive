@@ -12,7 +12,15 @@ body {
   margin: 0;
   background: #0f0f0f;
   color: #ffffff;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family:
+    "Geist",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    Helvetica,
+    Arial,
+    sans-serif;
   font-weight: 400;
   font-size: 16px;
   line-height: 1.5;
@@ -55,21 +63,27 @@ body {
   background: transparent;
 }
 
-h1,
-h2,
-h3 {
-  margin: 0;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
+/* Element defaults sit in Tailwind's base layer (declared in
+   styles/tailwind.css) so BoardUI's type and colour utilities can override
+   them; unlayered, they would beat every utility. Pages that style these
+   elements inline or with their own classes are unaffected. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
 
-button {
-  font-family: inherit;
-}
+  button {
+    font-family: inherit;
+  }
 
-a {
-  color: inherit;
+  a {
+    color: inherit;
+  }
 }
 
 /* Shared form + button chrome (frontend/src/components/auth/fields.jsx) */
@@ -572,6 +586,14 @@ input[type="checkbox"]:focus-visible {
 .tp-legend-label.clickable:hover {
   text-decoration: underline;
   color: #ffffff;
+}
+
+/* Count and share beside each legend row (htmlLegendPlugin). */
+.tp-legend-value {
+  margin-left: 16px;
+  color: #8a8a8a;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Plain-English metric explanations (frontend/src/components/common/InfoTooltip.jsx) */

@@ -1,0 +1,115 @@
+/* Tailwind v4 + BoardUI, alongside the app's existing plain CSS (index.css).
+ *
+ * Tailwind's base reset (preflight) is deliberately left out: the existing
+ * pages rely on browser defaults and their own CSS, and preflight would
+ * restyle all of them at once. Theme tokens and utilities only, both in
+ * cascade layers, so the app's unlayered CSS still wins wherever the two
+ * overlap and BoardUI components can be adopted one page at a time.
+ *
+ * theme.css, typography.css and globals.css are BoardUI's own files as its
+ * installer writes them (keep them unedited so updates apply cleanly).
+ * globals.css is not imported: boardui-components.css is the same file
+ * minus its preflight import and page-level resets.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@import "./theme.css";
+@import "./typography.css";
+@import "./boardui-components.css";
+
+/* TruePositive overrides on top of BoardUI's theme. The app is dark-only;
+   index.html sets class="dark" on <html>. */
+@theme {
+  /* Geist for the whole app (BoardUI defaults to Inter via next/font). */
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* BoardUI routes every interactive colour (primary button, focus ring,
+     tabs, selection) through accent-*. Point it at Tailwind's cyan ramp,
+     whose 400 step is within a few units of the brand accent #00d4ff. */
+  --color-accent-50: var(--color-cyan-50);
+  --color-accent-100: var(--color-cyan-100);
+  --color-accent-200: var(--color-cyan-200);
+  --color-accent-300: var(--color-cyan-300);
+  --color-accent-400: var(--color-cyan-400);
+  --color-accent-500: var(--color-cyan-500);
+  --color-accent-600: var(--color-cyan-600);
+  --color-accent-700: var(--color-cyan-700);
+  --color-accent-800: var(--color-cyan-800);
+  --color-accent-900: var(--color-cyan-900);
+  --color-accent-950: var(--color-cyan-950);
+}
+
+/* Scoped base reset for BoardUI. Its components assume Tailwind's preflight
+   (no default margins, borderless transparent buttons, unstyled lists),
+   which is left out app-wide. Pages rebuilt on BoardUI add `bui-scope` to
+   their root (and to drawers/modals, which render in a portal). :where()
+   keeps specificity at zero and the base layer sits below the utilities,
+   so every component class still wins. */
+@layer base {
+  :where(.bui-scope, .bui-scope *, .bui-scope ::before, .bui-scope ::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  :where(.bui-scope) :where(button, input, select, textarea, optgroup) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+    opacity: 1;
+  }
+
+  :where(.bui-scope) :where(button, [role="button"]) {
+    cursor: pointer;
+  }
+
+  :where(.bui-scope) :where(ol, ul, menu) {
+    list-style: none;
+  }
+
+  :where(.bui-scope) :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+  }
+
+  :where(.bui-scope) :where(table) {
+    border-collapse: collapse;
+    text-indent: 0;
+  }
+
+  :where(.bui-scope) :where(img, svg, video, canvas) {
+    display: block;
+    vertical-align: middle;
+  }
+}
+
+/* Overview tables: regular-weight body text (BoardUI's .bui-table td is
+   medium weight everywhere, which reads heavy across a whole table). Placed
+   after the BoardUI import so it wins at equal specificity; cells that
+   should stand out use font-medium on their own span. */
+.bui-table.tp-quiet-table td {
+  font-weight: 400;
+}
+
+/* Dark semantic tokens mapped onto the app palette (styles/theme.js), so
+   BoardUI cards sit next to the existing ones without a seam. */
+.dark {
+  --color-background-full: #0f0f0f; /* theme.color.background */
+  --color-background-secondary-default: #141414; /* surface: cards */
+  --color-background-secondary-hover: #1a1a1a; /* raised */
+  --color-background-primary-default: #1a1a1a;
+  --color-stat-card-icon-background: #1a1a1a;
+  --color-border-table: #262626; /* border */
+  --color-separator-border: #262626;
+  --color-border-button-default: #333333; /* borderStrong */
+  --color-text-secondary: #999999; /* textMuted, 6.5:1 on cards */
+  --color-text-tertiary: #8a8a8a; /* 5.0:1 on #1a1a1a (theme's #666 is 3.2:1) */
+}

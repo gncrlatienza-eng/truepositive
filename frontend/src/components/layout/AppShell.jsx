@@ -6,7 +6,9 @@ import { getCriticalPanel } from "../../api/dashboard";
 import { ErrorBoundary } from "../common/ErrorBoundary";
 import ScopeSwitcher from "../ScopeSwitcher/ScopeSwitcher";
 import TopBar from "./TopBar";
-import Sidebar from "./Sidebar";
+import Sidebar, { NavList } from "./Sidebar";
+import { useIsPhone } from "../../hooks/useIsPhone";
+import { Drawer, DrawerBody, DrawerHeader } from "@/components/base/drawer/drawer";
 
 const SIDEBAR_COLLAPSED_KEY = "tp_sidebar_collapsed";
 // EXPANDED was 76 — sized for the old stacked (icon-above-label) nav item
@@ -22,6 +24,8 @@ const RAIL_WIDTH_COLLAPSED = 60;
 export default function AppShell() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
   const [criticalCount, setCriticalCount] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const isPhone = useIsPhone();
   const location = useLocation();
 
   useEffect(() => {
@@ -38,17 +42,26 @@ export default function AppShell() {
   }, []);
 
   const { user } = useAuth();
-  const railW = collapsed ? RAIL_WIDTH_COLLAPSED : RAIL_WIDTH_EXPANDED;
+  const railW = isPhone ? 0 : collapsed ? RAIL_WIDTH_COLLAPSED : RAIL_WIDTH_EXPANDED;
 
   return (
     <div style={{ height: "100vh", overflow: "hidden", background: theme.color.background, color: theme.color.text }}>
-      <TopBar />
-      <Sidebar
-        railW={railW}
-        collapsed={collapsed}
-        criticalCount={criticalCount}
-        onToggleSidebar={() => setCollapsed((c) => !c)}
-      />
+      <TopBar isPhone={isPhone} onOpenMenu={() => setMenuOpen(true)} />
+      {isPhone ? (
+        <Drawer isOpen={menuOpen} onOpenChange={setMenuOpen} placement="start" size="sm" className="bui-scope">
+          <DrawerHeader title="Menu" closeLabel="Close menu" />
+          <DrawerBody>
+            <NavList criticalCount={criticalCount} onNavigate={() => setMenuOpen(false)} />
+          </DrawerBody>
+        </Drawer>
+      ) : (
+        <Sidebar
+          railW={railW}
+          collapsed={collapsed}
+          criticalCount={criticalCount}
+          onToggleSidebar={() => setCollapsed((c) => !c)}
+        />
+      )}
       <div
         style={{
           marginLeft: railW,
@@ -58,7 +71,7 @@ export default function AppShell() {
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          transition: "margin-left 150ms ease-out",
+          transition: isPhone ? "none" : "margin-left 150ms ease-out",
         }}
       >
         {user?.is_demo && (

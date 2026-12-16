@@ -1,13 +1,7 @@
 import { useRef } from "react";
 import { Doughnut, getElementAtEvent } from "react-chartjs-2";
 import { theme } from "../../styles/theme";
-import {
-  arcPercentLabelsPlugin,
-  centerTextPlugin,
-  dropShadowSheenPlugin,
-  externalTooltipHandler,
-  htmlLegendPlugin,
-} from "./chartSetup";
+import { centerTextPlugin, externalTooltipHandler, htmlLegendPlugin } from "./chartSetup";
 
 // Chart.js doughnut — a hover pop-out (`hoverOffset`) and a surface-colored
 // border between slices, both lifted from Pi-hole's own dashboard (the
@@ -44,10 +38,12 @@ export function DonutChart({
             {
               data: visible.map((s) => s.value),
               backgroundColor: visible.map((s) => s.color),
+              // A 2px gap in the card colour separates segments; no hover
+              // pop-out (the tooltip and legend carry the focus).
               borderColor: theme.color.surface,
-              borderWidth: 3,
-              borderRadius: 4,
-              hoverOffset: 10,
+              borderWidth: 2,
+              borderRadius: 2,
+              hoverOffset: 0,
             },
           ],
         }
@@ -89,8 +85,6 @@ export function DonutChart({
           },
         },
       },
-      tpDropShadowSheen: total > 0,
-      tpArcPercentLabels: total > 0 ? { size } : undefined,
       tpCenterText: { total, label: centerLabel, size },
     },
   };
@@ -102,7 +96,7 @@ export function DonutChart({
         className="tp-chart-in"
         data={data}
         options={options}
-        plugins={[dropShadowSheenPlugin, arcPercentLabelsPlugin, centerTextPlugin, htmlLegendPlugin]}
+        plugins={[centerTextPlugin, htmlLegendPlugin]}
         onClick={handleClick}
       />
     </div>

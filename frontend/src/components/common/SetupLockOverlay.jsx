@@ -377,7 +377,9 @@ function AgentOfflineBanner() {
 // was noisy). Once that first-time setup is genuinely done, an agent going
 // offline afterward no longer blocks the page at all — see
 // AgentOfflineBanner above.
-export function SetupLockOverlay({ children, variant = "hero" }) {
+// `hideOfflineBanner`: the page shows the agent-offline state itself (the
+// Overview folds it into its status strip), so the top banner would repeat it.
+export function SetupLockOverlay({ children, variant = "hero", hideOfflineBanner = false }) {
   const { loading, ready, steps, hasAnyAgent } = useSetupStatus();
   const firstPending = steps.find((s) => !s.done);
   // The one already-completed-setup case: an agent was deployed before
@@ -396,7 +398,7 @@ export function SetupLockOverlay({ children, variant = "hero" }) {
 
   return (
     <div style={{ position: "relative", flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
-      {agentOfflineOnly && <AgentOfflineBanner />}
+      {agentOfflineOnly && !hideOfflineBanner && <AgentOfflineBanner />}
       <div
         style={{
           flex: 1,

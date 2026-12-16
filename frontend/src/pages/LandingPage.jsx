@@ -249,8 +249,9 @@ export default function LandingPage({ backdrop = false }) {
         // card (#1a1a1a). Landing only for now; the app still uses #666.
         "--lp-faint": "#8a8a8a",
         "--lp-ok": theme.color.severity.ok,
-        // Geist on the landing page only; the app keeps the system stack.
-        "--lp-font": `'Geist', ${theme.font.body}`,
+        // theme.font.body already leads with Geist (app-wide); the landing
+        // page also uses Geist Mono for its event feed.
+        "--lp-font": theme.font.body,
         "--lp-mono": `'Geist Mono', ${theme.font.mono}`,
       }}
     >

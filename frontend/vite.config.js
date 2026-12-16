@@ -1,8 +1,15 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  // BoardUI components import from "@/components/...", "@/hooks/..." and
+  // "@/utils/cx"; "@" is src/ (mirrored by "paths" in tsconfig.json).
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+  },
   server: {
     port: 3100,
     // Mirrors docker/nginx.conf's /api/ proxy_pass (strips the prefix) so

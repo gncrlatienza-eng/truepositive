@@ -1,43 +1,26 @@
-import { theme } from "../../../styles/theme";
-import { SeverityBadge } from "../../common/Badge";
-import { AlertQueueList } from "../AlertQueueList";
-import { BigStat, Section } from "./PanelPrimitives";
+import { Chip } from "@/components/base/badges/chip";
+import { STATUS_CHIP } from "../../overview/OverviewCard";
+import { BigStat, PanelAlertList, PanelStack, Section, SeverityCounts } from "./PanelPrimitives";
 
 export default function AlertsPanel({ data }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <PanelStack>
       <BigStat value={data.total} label="active alerts" />
       <Section title="By status">
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="flex flex-wrap gap-2">
           {Object.entries(data.by_status).map(([status, count]) => (
-            <span
-              key={status}
-              style={{
-                fontSize: 13,
-                background: theme.color.background,
-                border: `1px solid ${theme.color.border}`,
-                borderRadius: 6,
-                padding: "4px 10px",
-                textTransform: "capitalize",
-              }}
-            >
-              {status}: {count}
-            </span>
+            <Chip key={status} variant="bold" color={STATUS_CHIP[status] ?? "neutral"}>
+              {status} {count}
+            </Chip>
           ))}
         </div>
       </Section>
       <Section title="By severity">
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          {data.by_severity.map((b) => (
-            <span key={b.severity} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13 }}>
-              <SeverityBadge severity={b.severity} /> {b.count}
-            </span>
-          ))}
-        </div>
+        <SeverityCounts items={data.by_severity} />
       </Section>
       <Section title="Recent">
-        <AlertQueueList items={data.recent} />
+        <PanelAlertList items={data.recent} />
       </Section>
-    </div>
+    </PanelStack>
   );
 }

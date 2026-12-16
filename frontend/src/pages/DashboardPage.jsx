@@ -1,23 +1,29 @@
 import { useEffect, useState } from "react";
-import { theme } from "../styles/theme";
 import { getDashboardSummary } from "../api/dashboard";
+import { updateAlert } from "../api/alerts";
+import { useToast } from "../components/common/Toast";
 import { useScope } from "../context/ScopeContext";
 import { SetupLockOverlay } from "../components/common/SetupLockOverlay";
-import { CriticalActionStrip } from "../components/dashboard/CriticalActionStrip";
-import { StatusBanner } from "../components/dashboard/StatusBanner";
-import { KpiRow } from "../components/dashboard/KpiRow";
-import { SeverityBreakdownCard } from "../components/dashboard/SeverityBreakdownCard";
-import { EventsOverTimeCard } from "../components/dashboard/EventsOverTimeCard";
-import { TopAlertTypesCard } from "../components/dashboard/TopAlertTypesCard";
-import { AlertQueueCard } from "../components/dashboard/AlertQueueCard";
-import { TopSourcesCard } from "../components/dashboard/TopSourcesCard";
+import { Button } from "@/components/base/buttons/button";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { TimeWindowControl } from "../components/overview/TimeWindowControl";
+import { StatusStrip } from "../components/overview/StatusStrip";
+import { OverviewKpis } from "../components/overview/OverviewKpis";
+import { EventsCard } from "../components/overview/EventsCard";
+import { TopRulesCard } from "../components/overview/TopRulesCard";
+import { NeedsAttention } from "../components/overview/NeedsAttention";
+import { DevicesCard } from "../components/overview/DevicesCard";
+import { OverviewAlertModal } from "../components/overview/OverviewAlertModal";
 import MetricPanel from "../components/dashboard/MetricPanel";
 
-const WINDOWS = [
-  { key: "24h", label: "24h" },
-  { key: "7d", label: "7d" },
-  { key: "30d", label: "30d" },
-];
+// Overview, rebuilt on BoardUI components (UI overhaul, phase 2). The data
+// flow is unchanged: one summary endpoint, polled, scoped to the selected
+// agent; each card opens a drill-down drawer (MetricPanel).
+//
+// Six blocks, each fact shown once: status line, KPI strip, events chart,
+// then the "Needs attention" queue (the page's focal point) beside a slim
+// column of top rules and devices. Severity splits, sources and averages
+// live in the drill-downs rather than in more cards here.
 
 // KPI keys map straight onto panel types except "critical", which already
 // has its own dedicated Critical panel with SLA context beyond the KPI's
@@ -30,21 +36,12 @@ const KPI_PANEL_TYPES = {
   risk: "risk",
 };
 
-// Per explicit user request: fast enough that the charts visibly redraw
-// instead of only ever changing on a page reload. Worth knowing what this
-// actually buys, honestly: the agent itself only ships a new batch every
-// 30s (agent/tp_agent.py's own heartbeat/collection cadence), so genuinely
-// new data still only ever lands roughly every 30s regardless of how often
-// this polls — polling faster than that shortens the *worst-case delay*
-// before a new batch shows up (up to ~2s instead of up to ~30s), it doesn't
-// manufacture motion between real batches. The real cost is real: this
-// endpoint runs ~15 separate GROUP BY/COUNT queries per call (see
-// dashboard_service.get_dashboard_summary), so this is 15x the query
-// volume of the previous 30s interval, per open Overview tab. Fine at this
-// project's current scale; worth revisiting (e.g. a cheaper summary
-// endpoint, or server-push instead of polling) if concurrent open
-// dashboards ever becomes large.
-const REFRESH_INTERVAL_MS = 2_000;
+// Agents ship a batch about every 30s (agent/tp_agent.py), so new data can
+// only land that often; polling every 10s keeps the worst-case delay to
+// ~10s after a batch arrives. It was 2s, but each call runs ~15 GROUP
+// BY/COUNT queries (dashboard_service.get_dashboard_summary), so that was
+// 5x the database load per open Overview tab for no visible difference.
+const REFRESH_INTERVAL_MS = 10_000;
 
 export default function DashboardPage() {
   const { scope } = useScope();
@@ -55,6 +52,18 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [openPanel, setOpenPanel] = useState(null);
+  const [openAlertId, setOpenAlertId] = useState(null);
+  const showToast = useToast();
+
+  // Alert queue quick actions (Acknowledge / Resolve): save, then refresh.
+  async function handleQuickAction(alertId, status) {
+    try {
+      await updateAlert(alertId, { status });
+      setReloadKey((k) => k + 1);
+    } catch {
+      showToast("Could not update that alert.", "error");
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -96,15 +105,14 @@ export default function DashboardPage() {
     return (
       <SetupLockOverlay>
         <div
-          style={{
-            flex: 1,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            color: theme.color.textFaint,
-          }}
+          className="bui-scope flex flex-1 flex-col gap-4 overflow-hidden px-6 pt-6"
+          aria-busy="true"
+          aria-label="Loading dashboard"
         >
-          Loading dashboard…
+          <Skeleton className="h-9 w-64 rounded-lg" />
+          <Skeleton className="h-12 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-80 w-full rounded-2xl" />
         </div>
       </SetupLockOverlay>
     );
@@ -114,167 +122,86 @@ export default function DashboardPage() {
       <SetupLockOverlay>
         <div
           role="alert"
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            gap: 12,
-            alignItems: "center",
-            justifyContent: "center",
-            color: theme.color.textFaint,
-          }}
+          className="bui-scope flex flex-1 flex-col items-center justify-center gap-3 text-body-regular text-text-secondary"
         >
           {loadError ? "Couldn't load the dashboard." : "No dashboard data yet."}
-          <button type="button" className="tp-btn tp-btn-outline" onClick={() => setReloadKey((k) => k + 1)}>
+          <Button variant="secondary" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
-          </button>
+          </Button>
         </div>
       </SetupLockOverlay>
     );
   }
 
+  const criticalCount = Number(summary.kpis.find((k) => k.key === "critical")?.value || 0);
+
   return (
-    <SetupLockOverlay>
-      {({ agentOfflineOnly }) => (
-        <div
-          style={{ animation: "tp-fade 200ms ease-out", flex: 1, minHeight: 0, display: "flex", overflow: "hidden" }}
-        >
-          <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "space-between",
-                alignItems: "flex-end",
-                gap: "12px 24px",
-                padding: "28px 28px 20px",
-                borderBottom: `1px solid ${theme.color.border}`,
-              }}
-            >
-              <div style={{ minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: theme.color.textMuted,
-                    letterSpacing: "0.07em",
-                    textTransform: "uppercase",
-                    marginBottom: 9,
-                  }}
-                >
-                  Overview
+    <SetupLockOverlay hideOfflineBanner>
+      {({ agentOfflineOnly }) => {
+        // While agents are offline the data is real but stale: colours stay
+        // true and the status line (only there) says how old it is.
+        return (
+          <div
+            className="bui-scope flex min-h-0 flex-1 overflow-hidden"
+            style={{ animation: "tp-fade 200ms ease-out" }}
+          >
+            <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+              <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-separator-border px-6 pt-6 pb-5">
+                <div className="min-w-0">
+                  <h1 className="text-title-1-semibold text-text-primary">Detection posture</h1>
+                  <p className="mt-1 text-body-regular text-text-secondary">
+                    What your agents reported in the last {timeWindow}.
+                  </p>
                 </div>
-                <h1 style={{ fontSize: 34, letterSpacing: "-0.025em" }}>Detection posture</h1>
-              </div>
-              {/* Was one joined segmented-tab strip (shared outer border,
-                  overflow:hidden, inner borderRight separators) with the
-                  active segment just re-colored — .tp-glass's own border/
-                  shadow doesn't sit cleanly on one segment of a joined
-                  group (no radius of its own, would clip against the
-                  shared border). Switched to independent pills with a gap,
-                  matching how the sidebar's own glass bubble is built: each
-                  one fully rounded, the active one gets real glass. */}
-              <div style={{ display: "flex", gap: 6 }}>
-                {WINDOWS.map((w) => (
-                  <span
-                    key={w.key}
-                    onClick={() => setTimeWindow(w.key)}
-                    role="button"
-                    tabIndex={0}
-                    className={timeWindow === w.key ? "tp-glass tp-glass-text" : ""}
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 600,
-                      padding: "7px 14px",
-                      borderRadius: 999,
-                      cursor: "pointer",
-                      color: timeWindow === w.key ? theme.color.text : theme.color.textMuted,
-                      // Only set inline when inactive — .tp-glass supplies its
-                      // own border for the active pill, and inline styles
-                      // would otherwise win over the class and hide it.
-                      ...(timeWindow !== w.key && { border: `1px solid ${theme.color.border}` }),
-                    }}
-                  >
-                    {w.label}
-                  </span>
-                ))}
-              </div>
-            </div>
+                <TimeWindowControl value={timeWindow} onChange={setTimeWindow} />
+              </header>
 
-            <div
-              style={{
-                padding: "20px 28px 24px",
-                flex: 1,
-                minHeight: 0,
-                overflowY: "auto",
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-                boxSizing: "border-box",
-              }}
-            >
-              <StatusBanner banner={summary.banner} onOpenAgents={() => setOpenPanel({ type: "agents" })} />
-
-              <CriticalActionStrip
-                criticalCount={Number(summary.kpis.find((k) => k.key === "critical")?.value || 0)}
-                onOpen={() => setOpenPanel({ type: "critical" })}
-              />
-
-              {/* Everything below the status banner/critical strip is stale
-                  while the agent is offline — the KPIs/trend chart most
-                  obviously imply real-time freshness, but the severity/rule
-                  breakdowns, alert queue, and top sources are all reads of
-                  the same now-not-updating pipeline, so they get the same
-                  dim/grayscale treatment rather than looking falsely current
-                  next to a banner saying otherwise. Still fully interactive
-                  either way — drilling into a KPI or breakdown shows real
-                  historical data for that window regardless of current
-                  connection status. */}
-              <div
-                className={agentOfflineOnly ? "tp-agent-offline" : ""}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 16,
-                  opacity: agentOfflineOnly ? 0.55 : 1,
-                  filter: agentOfflineOnly ? "grayscale(65%)" : "none",
-                  transition: "opacity 200ms ease-out, filter 200ms ease-out",
-                }}
-              >
-                <KpiRow
+              <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pt-5 pb-8 *:shrink-0">
+                <StatusStrip
+                  banner={summary.banner}
+                  offline={agentOfflineOnly}
+                  onOpenAgents={() => setOpenPanel({ type: "agents" })}
+                />
+                <OverviewKpis
                   kpis={summary.kpis.filter((k) => k.key !== "ingestion")}
                   onSelect={(key) => setOpenPanel({ type: KPI_PANEL_TYPES[key] || key })}
                 />
 
-                <EventsOverTimeCard
-                  bars={summary.kpis.find((k) => k.key === "events")?.sparkline || []}
-                  ingest={summary.ingest}
+                <EventsCard
+                  kpi={summary.kpis.find((k) => k.key === "events")}
                   window={timeWindow}
                   onOpen={() => setOpenPanel({ type: "events" })}
                 />
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                  <SeverityBreakdownCard
-                    bars={summary.severity_breakdown}
-                    onSelect={(severity) => setOpenPanel({ type: "severity", key: severity })}
+                <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                  <NeedsAttention
+                    queue={summary.alert_queue}
+                    criticalCount={criticalCount}
+                    agentId={scopedAgentId}
+                    refreshKey={reloadKey}
+                    onOpen={setOpenAlertId}
+                    onQuickAction={handleQuickAction}
                   />
-                  <TopAlertTypesCard
-                    rows={summary.top_alert_types}
-                    onSelect={(ruleId) => ruleId && setOpenPanel({ type: "rule", key: ruleId })}
-                  />
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(430px, 1fr))", gap: 16 }}>
-                  <AlertQueueCard items={summary.alert_queue} />
-                  <TopSourcesCard rows={summary.top_sources} />
+                  <div className="flex flex-col gap-4">
+                    <TopRulesCard
+                      rows={summary.top_alert_types}
+                      onSelect={(ruleId) => ruleId && setOpenPanel({ type: "rule", key: ruleId })}
+                    />
+                    <DevicesCard timeWindow={timeWindow} sources={summary.top_sources} />
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <MetricPanel panel={openPanel} timeWindow={timeWindow} onClose={() => setOpenPanel(null)} />
-        </div>
-      )}
+            <MetricPanel panel={openPanel} timeWindow={timeWindow} onClose={() => setOpenPanel(null)} />
+            <OverviewAlertModal
+              alertId={openAlertId}
+              onClose={() => setOpenAlertId(null)}
+              onChanged={() => setReloadKey((k) => k + 1)}
+            />
+          </div>
+        );
+      }}
     </SetupLockOverlay>
   );
 }

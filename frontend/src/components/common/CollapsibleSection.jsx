@@ -14,33 +14,48 @@ export function CollapsibleSection({ icon: Icon, title, count, right, defaultOpe
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div style={{ border: `1px solid ${theme.color.border}`, borderRadius: theme.radius.sm, overflow: "hidden" }}>
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
+      {/* The toggle and the optional `right` control (e.g. a copy button)
+          are siblings in one header row: a button inside a button is
+          invalid HTML and breaks keyboard and screen-reader use. */}
+      <div
         style={{
-          width: "100%",
           display: "flex",
           alignItems: "center",
           gap: theme.space[2],
-          padding: `${theme.space[3]}px ${theme.space[4]}px`,
+          paddingRight: right ? theme.space[4] : 0,
           background: open ? "rgba(0,212,255,0.06)" : theme.color.surface,
-          border: "none",
-          cursor: "pointer",
-          color: theme.color.text,
-          textAlign: "left",
           transition: "background 150ms ease",
         }}
       >
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        {Icon && <Icon size={14} color={theme.color.textMuted} />}
-        <span style={{ fontSize: 13, fontWeight: 600, flex: 1 }}>{title}</span>
-        {count != null && (
-          <Badge color={theme.color.textMuted} style={{ fontSize: 11 }}>
-            {count}
-          </Badge>
-        )}
-        {right && <span onClick={(e) => e.stopPropagation()}>{right}</span>}
-      </button>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          style={{
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            alignItems: "center",
+            gap: theme.space[2],
+            padding: `${theme.space[3]}px ${theme.space[4]}px`,
+            background: "transparent",
+            border: "none",
+            cursor: "pointer",
+            color: theme.color.text,
+            textAlign: "left",
+          }}
+        >
+          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          {Icon && <Icon size={14} color={theme.color.textMuted} />}
+          <span style={{ fontSize: 13, fontWeight: 600, flex: 1 }}>{title}</span>
+          {count != null && (
+            <Badge color={theme.color.textMuted} style={{ fontSize: 11 }}>
+              {count}
+            </Badge>
+          )}
+        </button>
+        {right}
+      </div>
       {open && (
         <div
           style={{
