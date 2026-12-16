@@ -86,48 +86,6 @@ body {
   }
 }
 
-/* Shared form + button chrome (frontend/src/components/auth/fields.jsx) */
-
-.tp-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 15px 24px;
-  border-radius: 999px;
-  border: 1px solid #262626;
-  background: #0f0f0f;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 16px;
-  outline: none;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.tp-input:focus {
-  border-color: #00d4ff;
-  box-shadow: 0 0 0 3px rgba(8, 144, 177, 0.18);
-}
-
-.tp-input::placeholder {
-  color: #666666;
-}
-
-select.tp-input {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 44px;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23999999'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 20px center;
-  background-size: 18px;
-}
-
-select.tp-input option {
-  background: #0f0f0f;
-  color: #ffffff;
-}
-
 /* Was just `accent-color` on the native control — renders as each OS's own
    default checkbox (a light, System-Chrome-square-with-tick), which reads
    as dated next to everything else in this app being custom-styled. Fully
@@ -173,175 +131,6 @@ input[type="checkbox"]:checked::after {
 input[type="checkbox"]:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(8, 144, 177, 0.18);
-}
-
-.tp-btn {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  text-align: center;
-  padding: 15px 24px;
-  border-radius: 999px;
-  font-size: 16px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    opacity 0.15s ease,
-    transform 0.05s ease;
-}
-
-.tp-btn:active {
-  transform: translateY(1px);
-}
-
-.tp-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.tp-btn-primary {
-  background: #00d4ff;
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-}
-
-.tp-btn-primary:hover:not(:disabled) {
-  background: #33ddff;
-}
-
-.tp-btn-outline {
-  background: transparent;
-  color: #ffffff;
-  border-color: #262626;
-}
-
-.tp-btn-outline:hover:not(:disabled) {
-  border-color: #00d4ff;
-  background: rgba(8, 144, 177, 0.08);
-}
-
-/* Login/Signup-step-1 modal shell (components/auth/AuthModalShell.jsx) — a
-   flat backdrop with the form floating as a centered card. Deliberately no
-   animation, no blur, no gradient wash — a previous pass tried an animated
-   "cloud" background here and on Landing; it was dropped as covering for
-   thin content rather than fixing it, and read as busy/generic instead of
-   clean. The card's own solid surface + border + shadow already separates
-   it from the page without needing a dimming overlay underneath. */
-.tp-authmodal-shell {
-  position: relative;
-  min-height: 100vh;
-}
-
-.tp-authmodal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  filter: blur(20px);
-  transform: scale(1.06); /* hides the blur's soft edge fringe at the viewport border */
-  pointer-events: none;
-}
-
-.tp-authmodal-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  background: rgba(10, 10, 10, 0.6);
-  pointer-events: none;
-}
-
-.tp-authmodal-topbar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  padding: 32px 40px;
-}
-
-.tp-authmodal-center {
-  position: relative;
-  z-index: 2;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-  box-sizing: border-box;
-}
-
-/* The card itself no longer scrolls — only .tp-authmodal-card-body does.
-   That's what makes the close button stay put: it's a sibling of the
-   scrolling body, not a child of it, so its position is relative to the
-   fixed outer card regardless of how far the form inside has scrolled.
-   (Previously the close button was position:absolute *inside* the
-   scrolling element, so it scrolled away with the content — the opposite
-   of "sticky".) */
-.tp-authmodal-card {
-  position: relative;
-  width: 100%;
-  max-width: 560px;
-  max-height: 85vh;
-  overflow: hidden;
-  background: #141414;
-  border: 1px solid #262626;
-  border-radius: 14px;
-  box-sizing: border-box;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
-  animation: tp-authmodal-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-  display: flex;
-  flex-direction: column;
-}
-
-.tp-authmodal-card-body {
-  overflow-y: auto;
-  padding: 40px;
-}
-
-@keyframes tp-authmodal-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.tp-authmodal-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 1;
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: #999999;
-  font-size: 18px;
-  text-decoration: none;
-  line-height: 1;
-  background: #141414;
-}
-
-.tp-authmodal-close:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-}
-
-@media (max-width: 480px) {
-  .tp-authmodal-card-body {
-    padding: 28px 24px;
-  }
-  .tp-authmodal-topbar {
-    padding: 20px 20px;
-  }
 }
 
 /* Onboarding wizard (frontend/src/pages/OnboardingPage.jsx + components/onboarding/*) */
@@ -433,14 +222,6 @@ input[type="checkbox"]:focus-visible {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.tp-modal-overlay {
-  animation: tp-fade 0.15s ease;
-}
-
-.tp-modal-card {
-  animation: tp-pop 0.15s ease;
 }
 
 /* Chart draw-in (DonutChart, RadialGauge) — reuses the same pop-in keyframe
@@ -716,19 +497,6 @@ input[type="checkbox"]:focus-visible {
   }
 }
 
-@keyframes tp-kpi-flash {
-  0% {
-    background: rgba(0, 212, 255, 0.16);
-  }
-  100% {
-    background: transparent;
-  }
-}
-
-.tp-kpi-flash {
-  animation: tp-kpi-flash 900ms ease-out;
-}
-
 /* KpiCard's value: a brief accent tint on the number itself. */
 @keyframes tp-value-flash {
   0% {
@@ -773,38 +541,6 @@ input[type="checkbox"]:focus-visible {
   }
 }
 
-/* Component library (frontend/src/components/common/*) — compact chrome for
-   the app shell/dashboard, distinct from the full-width pill .tp-btn/.tp-input
-   above (which stay as-is for the auth/onboarding forms they were built for). */
-
-.tp-btn2 {
-  border: none;
-  font-family: inherit;
-}
-
-.tp-btn2:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(8, 144, 177, 0.25);
-}
-
-.tp-btn2-primary:hover:not(:disabled) {
-  background: #33ddff;
-}
-
-.tp-btn2-secondary:hover:not(:disabled) {
-  border-color: #333333;
-  color: #ffffff;
-  background: #1a1a1a;
-}
-
-.tp-btn2-danger:hover:not(:disabled) {
-  background: rgba(248, 81, 73, 0.2);
-}
-
-.tp-btn2-safe:hover:not(:disabled) {
-  background: rgba(63, 185, 80, 0.2);
-}
-
 .tp-field-input {
   width: 100%;
   box-sizing: border-box;
@@ -834,125 +570,6 @@ input[type="checkbox"]:focus-visible {
 
 .tp-field-input::placeholder {
   color: var(--color-text-placeholder, #666666);
-}
-
-.tp-card {
-  background: #141414;
-  border: 1px solid #262626;
-  border-left: 1px solid #262626;
-  border-radius: 8px;
-  transition: box-shadow 150ms ease;
-}
-
-/* Hollow spotlight (2026-08-16, second pass) — no color at all now, not
-   even the cyan border-left tint from the first pass: a crisp 1px hollow
-   ring right at the card's own edge (the "hollow glow" ask) plus a soft,
-   wide, very faint bloom outside it (the "spotlight" ask), both neutral
-   white. Border color itself no longer changes on hover — the ring/bloom
-   pair is the entire hover cue.
-   Was `:hover` + `transition-delay: 3s` (delay declared only on the :hover
-   rule, so it'd apply going in but not coming out) — that's the standard
-   CSS "hover-intent" technique, but it turned out to be genuinely flaky
-   under repeated hover/unhover cycles (confirmed via repeated automated
-   testing: a single hold-and-wait passed reliably, but hover → move away →
-   hover again started showing the glow instantly and non-deterministically
-   — exactly what real usage looks like, since nobody hovers a card once and
-   holds still). Replaced with a `.tp-hover-glow` class driven by a real JS
-   setTimeout (useDelayedHover, Card.jsx/KpiCard.jsx), which can't have that
-   race — this rule now only handles the fade-in once that class lands. */
-.tp-card.tp-hover-glow {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.32),
-    0 0 40px rgba(255, 255, 255, 0.16);
-}
-
-/* KpiCard.jsx doesn't use the shared Card component (different layout
-   needs), so it gets its own identically-behaved hover class instead of
-   fighting an inline `border` shorthand, which would otherwise always win
-   over a stylesheet class regardless of specificity. */
-.tp-kpi-card {
-  border: 1px solid #262626;
-  border-left: 1px solid #262626;
-  transition:
-    box-shadow 150ms ease,
-    transform 150ms ease;
-}
-
-.tp-kpi-card.tp-hover-glow {
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.32),
-    0 0 40px rgba(255, 255, 255, 0.16);
-  transform: scale(1.02);
-}
-
-/* Overview/Logs/Alerts/Incidents dim+grayscale their content while the
-   agent is offline (SetupLockOverlay's agentOfflineOnly) since it's a
-   frozen last-known snapshot, not live data — the hover "spotlight" glow
-   implies "this is a live, current surface responding to you," which is
-   exactly the wrong signal on data that stopped updating. Both the
-   self-and-.tp-card and the ancestor-and-.tp-card cases are covered since
-   Logs/Alerts/Incidents put the marker class directly on the Card that's
-   also .tp-card, while Overview puts it on a plain wrapper div containing
-   several .tp-card/.tp-kpi-card children. */
-.tp-agent-offline.tp-card.tp-hover-glow,
-.tp-agent-offline.tp-kpi-card.tp-hover-glow,
-.tp-agent-offline .tp-card.tp-hover-glow,
-.tp-agent-offline .tp-kpi-card.tp-hover-glow {
-  box-shadow: none;
-  transform: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tp-card,
-  .tp-kpi-card {
-    transition: none;
-  }
-  .tp-kpi-card.tp-hover-glow {
-    transform: none;
-  }
-}
-
-/* Flat surface recipe (2026-08-17, third pass — glass removed entirely).
-   Two rounds of "liquid glass" tuning (colorless material, brighter hollow
-   ring, etc.) were still answering the wrong question: translucency +
-   backdrop-filter is itself a recognizable "AI dashboard" tell, independent
-   of hue or blur radius. These class names are kept (so every existing
-   consumer — Sidebar's active item, Button's secondary variant, Modal,
-   TopBar chrome, GlobalSearch, filter <select>s — needs no edits) but now
-   resolve to a flat solid + hairline border, no backdrop-filter, no
-   translucency, matching every other card/panel in the app. */
-.tp-glass {
-  background: #1a1a1a;
-  border: 1px solid #262626;
-  box-shadow: none;
-}
-
-.tp-glass-text {
-  text-shadow: none;
-}
-
-/* Subtle variant — for topbar chrome (org badge, search box) that's this
-   surface *at rest*, all the time, not just when active/selected. */
-.tp-glass-subtle {
-  background: #141414;
-  border: 1px solid #262626;
-  box-shadow: none;
-}
-
-.tp-glass-subtle-text {
-  text-shadow: none;
-}
-
-.tp-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 4px;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
 }
 
 /* Drill-down drawer (frontend/src/components/dashboard/MetricPanel.jsx) */
@@ -1040,44 +657,6 @@ input[type="checkbox"]:focus-visible {
 
 .tp-table tbody tr:hover {
   background: rgba(8, 144, 177, 0.08);
-}
-
-.tp-toast-viewport {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 2000;
-}
-
-.tp-toast {
-  /* Flat, not frosted — keeps the left-edge status color (set by
-     .tp-toast-info/-success/-error below) as the one legitimate color cue. */
-  background: #1a1a1a;
-  border: 1px solid #262626;
-  border-left-width: 3px;
-  border-radius: 8px;
-  padding: 12px 16px;
-  font-size: 14px;
-  color: #ffffff;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  animation: tp-pop 0.15s ease;
-  min-width: 240px;
-  max-width: 360px;
-}
-
-.tp-toast-info {
-  border-left-color: #00d4ff;
-}
-
-.tp-toast-success {
-  border-left-color: #3fb950;
-}
-
-.tp-toast-error {
-  border-left-color: #f85149;
 }
 
 /* App shell (frontend/src/components/layout/*) */
@@ -1240,23 +819,10 @@ input[type="checkbox"]:focus-visible {
   animation: tp-copied-pop 0.25s ease-out both;
 }
 
-/* Sliding pill-selector indicator (frontend/src/pages/ReportsPage.jsx's
-   PillSelector) -- a positioned .tp-glass span whose left/width are set
-   inline per active option, this rule only owns the motion. */
-.tp-pill-indicator {
-  transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    width 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tp-intel-skeleton,
   .tp-intel-card-in,
   .tp-copied-badge {
     animation: none;
-  }
-
-  .tp-pill-indicator {
-    transition: none;
   }
 }

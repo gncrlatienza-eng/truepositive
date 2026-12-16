@@ -231,7 +231,7 @@ export default function IncidentsPage() {
               </div>
             )}
 
-            <section className="min-w-0 rounded-2xl border border-border-table bg-background-secondary-default">
+            <section className="min-w-0 overflow-x-auto rounded-2xl border border-border-table bg-background-secondary-default">
               {loading ? (
                 <div className="flex flex-col gap-3 p-5">
                   <Skeleton className="h-10 w-full rounded-lg" />
