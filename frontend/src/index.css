@@ -808,35 +808,32 @@ input[type="checkbox"]:focus-visible {
 .tp-field-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 9px 12px;
-  border-radius: 6px;
-  border: 1px solid #262626;
-  background: #0f0f0f;
-  color: #ffffff;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-button-default, #262626);
+  background: var(--color-background-primary-default, #1a1a1a);
+  color: var(--color-text-primary, #ffffff);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
+  color-scheme: dark;
   outline: none;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
 }
 
-select.tp-field-input {
-  background: #0f0f0f;
-  border-color: #262626;
+.tp-field-input:hover {
+  border-color: var(--color-border-button-hover, #333333);
 }
 
-select.tp-field-input:hover {
-  border-color: #333333;
-}
-
-.tp-field-input:focus {
-  border-color: #00d4ff;
-  box-shadow: 0 0 0 3px rgba(8, 144, 177, 0.18);
+.tp-field-input:focus-visible {
+  border-color: var(--color-border-focus-ring, #00d4ff);
+  box-shadow: 0 0 0 2px var(--color-border-focus-ring, #00d4ff);
 }
 
 .tp-field-input::placeholder {
-  color: #666666;
+  color: var(--color-text-placeholder, #666666);
 }
 
 .tp-card {

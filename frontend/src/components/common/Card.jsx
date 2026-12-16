@@ -1,33 +1,23 @@
-import { theme } from "../../styles/theme";
-import { useDelayedHover } from "../../hooks/useDelayedHover";
+import { cx } from "@/utils/cx";
 
-// Shared card chrome — dedupes the flat background/border/radius:8px block
-// repeated across every dashboard panel and settings list in the mockup.
+// Card chrome: BoardUI surface and border tokens, an optional title and
+// action. New code uses OverviewCard (components/overview) directly.
 export function Card({ title, action, children, className = "", style, bodyStyle }) {
-  const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
   return (
-    <div
-      className={["tp-card", hovered && "tp-hover-glow", className].filter(Boolean).join(" ")}
-      style={{ overflow: "hidden", ...style }}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+    <section
+      className={cx(
+        "bui-scope min-w-0 overflow-hidden rounded-2xl border border-border-table bg-background-secondary-default",
+        className,
+      )}
+      style={style}
     >
       {(title || action) && (
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: theme.space[3],
-            padding: `${theme.space[4]}px ${theme.space[5]}px`,
-            borderBottom: `1px solid ${theme.color.border}`,
-          }}
-        >
-          {title && <h3 style={{ fontSize: 17, margin: 0 }}>{title}</h3>}
+        <header className="flex items-center justify-between gap-3 border-b border-border-table px-5 py-3">
+          {title && <h3 className="m-0 text-headline-medium text-text-primary">{title}</h3>}
           {action}
-        </div>
+        </header>
       )}
       <div style={bodyStyle}>{children}</div>
-    </div>
+    </section>
   );
 }

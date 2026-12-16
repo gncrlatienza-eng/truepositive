@@ -1,34 +1,29 @@
-import { theme } from "../../styles/theme";
+import { cx } from "@/utils/cx";
 
-// Compact form field family for the app shell/dashboard (filters, settings
-// forms in Sprint 5+) — sibling to the pill-shaped Field/TextInput/Select in
-// components/auth/fields.jsx, which stay dedicated to the auth/onboarding forms.
+// The older form-field family (label, text input, native select, checkbox)
+// in BoardUI's field styling. Native elements stay so existing handlers and
+// <option> children keep working; new code uses BoardUI's Input and Select.
+const FIELD =
+  "bui-scope h-9 w-full box-border rounded-2lg border border-border-button-default bg-background-primary-default px-2.5 text-body-medium text-text-primary shadow-xs outline-none [color-scheme:dark] placeholder:text-text-placeholder hover:border-border-button-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring disabled:cursor-not-allowed disabled:opacity-60";
+
 export function FieldLabel({ label, hint, error, children }) {
   return (
-    <label style={{ display: "block", marginBottom: theme.space[3] }}>
-      {label && (
-        <div style={{ fontSize: 13, fontWeight: 600, color: theme.color.textMuted, marginBottom: theme.space[1] }}>
-          {label}
-        </div>
-      )}
+    <label className="bui-scope mb-3 block">
+      {label && <div className="mb-1 text-body-medium text-text-secondary">{label}</div>}
       {children}
-      {hint && !error && (
-        <div style={{ fontSize: 12, color: theme.color.textFaint, marginTop: theme.space[1] }}>{hint}</div>
-      )}
-      {error && (
-        <div style={{ fontSize: 12, color: theme.color.severity.critical, marginTop: theme.space[1] }}>{error}</div>
-      )}
+      {hint && !error && <div className="mt-1 text-body-2-regular text-text-tertiary">{hint}</div>}
+      {error && <div className="mt-1 text-body-2-regular text-status-rose-text">{error}</div>}
     </label>
   );
 }
 
 export function TextInput({ className = "", style, ...props }) {
-  return <input {...props} className={`tp-field-input ${className}`.trim()} style={style} />;
+  return <input {...props} className={cx(FIELD, className)} style={style} />;
 }
 
 export function Select({ children, className = "", style, ...props }) {
   return (
-    <select {...props} className={`tp-field-input ${className}`.trim()} style={style}>
+    <select {...props} className={cx(FIELD, "cursor-pointer", className)} style={style}>
       {children}
     </select>
   );
@@ -36,17 +31,13 @@ export function Select({ children, className = "", style, ...props }) {
 
 export function Checkbox({ label, className = "", style, ...props }) {
   return (
-    <label
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: theme.space[2],
-        fontSize: 13,
-        color: theme.color.text,
-        cursor: "pointer",
-      }}
-    >
-      <input type="checkbox" {...props} className={className} style={style} />
+    <label className="bui-scope inline-flex cursor-pointer items-center gap-2 text-body-regular text-text-primary">
+      <input
+        type="checkbox"
+        {...props}
+        className={cx("size-4 cursor-pointer accent-accent-400", className)}
+        style={style}
+      />
       {label}
     </label>
   );
