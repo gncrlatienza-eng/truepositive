@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Focusable } from "react-aria-components";
 import { NavLink } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { theme } from "../../styles/theme";
 import { Counter } from "@/components/base/badges/counter";
 import { Tooltip, TooltipTrigger } from "@/components/base/tooltip/tooltip";
@@ -94,7 +93,7 @@ export function NavList({ collapsed = false, touch = false, criticalCount, onNav
   );
 }
 
-export default function Sidebar({ railW, collapsed, canToggle, criticalCount, onToggleSidebar }) {
+export default function Sidebar({ railW, collapsed, criticalCount }) {
   return (
     <div
       className="bui-scope motion-safe:transition-[width] motion-safe:duration-150 motion-safe:ease-out"
@@ -114,21 +113,6 @@ export default function Sidebar({ railW, collapsed, canToggle, criticalCount, on
         overflowY: "auto",
       }}
     >
-      {canToggle && (
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className={`mb-3 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring ${collapsed ? "self-center" : "self-end"}`}
-        >
-          {collapsed ? (
-            <PanelLeftOpen size={18} strokeWidth={ICON_STROKE} aria-hidden="true" />
-          ) : (
-            <PanelLeftClose size={18} strokeWidth={ICON_STROKE} aria-hidden="true" />
-          )}
-        </button>
-      )}
       <NavList collapsed={collapsed} criticalCount={criticalCount} withSettings />
     </div>
   );
