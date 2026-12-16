@@ -68,14 +68,17 @@ function AgentRow({ agent: a, delayMs, onSetPrimary, onDelete }) {
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           gap: theme.space[3],
           padding: theme.space[3],
         }}
       >
         <StatusDot color={AGENT_STATUS_COLOR[a.status]} />
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ flex: "1 1 180px", minWidth: 0 }}>
+          <div
+            style={{ fontSize: 14, fontWeight: 600, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}
+          >
             {a.name} {a.hostname && <span style={{ color: theme.color.textMuted }}>· {a.hostname}</span>}
             {a.is_primary && <Badge color={theme.color.accent}>Primary</Badge>}
             {a.is_relay_child && <Badge color={theme.color.textMuted}>Relay child</Badge>}
@@ -137,6 +140,7 @@ function SourceRow({ source: s, agents, delayMs, onOpenDetail, onTogglePause, on
       style={{
         animationDelay: `${delayMs}ms`,
         display: "flex",
+        flexWrap: "wrap",
         alignItems: "center",
         gap: theme.space[3],
         padding: theme.space[4],
@@ -147,7 +151,7 @@ function SourceRow({ source: s, agents, delayMs, onOpenDetail, onTogglePause, on
       }}
     >
       <StatusDot color={dotColor} />
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div style={{ flex: "1 1 180px", minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 600 }}>{s.name}</div>
         <div style={{ fontSize: 13, color: theme.color.textFaint, fontFamily: theme.font.mono }}>
           {s.type === "local" ? s.path || "local" : `${s.protocol}://${s.host}:${s.port}`}
