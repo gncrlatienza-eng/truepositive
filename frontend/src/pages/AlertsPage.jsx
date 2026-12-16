@@ -78,6 +78,8 @@ export default function AlertsPage() {
   const { user } = useAuth();
   const { scope } = useScope();
   const isPhone = useIsPhone();
+  // Touch targets: 32px on phones, 24px compact on desktop.
+  const actionSize = isPhone ? "small" : "xs";
   const scopedAgentId = scope.mode === "agent" ? scope.agentId : undefined;
   const [rules, setRules] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -234,7 +236,7 @@ export default function AlertsPage() {
           <div
             className={cx(
               "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-5 pb-8 transition-[opacity,filter] duration-200 sm:px-6",
-              agentOfflineOnly && "opacity-55 grayscale-[65%]",
+              agentOfflineOnly && "grayscale-[65%]",
             )}
           >
             <div className="flex flex-wrap items-center gap-3">
@@ -277,13 +279,13 @@ export default function AlertsPage() {
             {selectedIds.size > 0 && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default px-4 py-2.5">
                 <span className="text-body-medium text-text-primary">{selectedIds.size} selected</span>
-                <Button variant="secondary" size="xs" onClick={() => bulkSetStatus("ack")}>
+                <Button variant="secondary" size={actionSize} onClick={() => bulkSetStatus("ack")}>
                   Acknowledge
                 </Button>
-                <Button variant="secondary" size="xs" onClick={() => bulkSetStatus("escalated")}>
+                <Button variant="secondary" size={actionSize} onClick={() => bulkSetStatus("escalated")}>
                   Escalate
                 </Button>
-                <Button variant="secondary" size="xs" onClick={() => bulkSetStatus("resolved")}>
+                <Button variant="secondary" size={actionSize} onClick={() => bulkSetStatus("resolved")}>
                   Resolve
                 </Button>
               </div>
@@ -326,7 +328,7 @@ export default function AlertsPage() {
                           <span className="self-start" {...stopRowPress}>
                             <Button
                               variant="secondary"
-                              size="xs"
+                              size={actionSize}
                               onClick={() => applyUpdate(a.id, { status: NEXT_STATUS[a.status] })}
                             >
                               {NEXT_LABEL[a.status]}
@@ -404,7 +406,7 @@ export default function AlertsPage() {
                             >
                               <Button
                                 variant="secondary"
-                                size="xs"
+                                size={actionSize}
                                 onClick={() => applyUpdate(a.id, { status: NEXT_STATUS[a.status] })}
                               >
                                 {NEXT_LABEL[a.status]}
@@ -423,12 +425,17 @@ export default function AlertsPage() {
                     Page {page + 1} of {pageCount}
                   </span>
                   <span className="flex gap-2">
-                    <Button variant="secondary" size="xs" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                    <Button
+                      variant="secondary"
+                      size={actionSize}
+                      disabled={page === 0}
+                      onClick={() => setPage(page - 1)}
+                    >
                       Previous
                     </Button>
                     <Button
                       variant="secondary"
-                      size="xs"
+                      size={actionSize}
                       disabled={page + 1 >= pageCount}
                       onClick={() => setPage(page + 1)}
                     >

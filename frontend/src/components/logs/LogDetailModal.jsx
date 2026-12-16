@@ -1,44 +1,28 @@
 import { useEffect, useState } from "react";
-import { Braces, ChevronDown, ChevronRight, Clock, Laptop, Radar, Server, ShieldPlus } from "lucide-react";
-import { theme } from "../../styles/theme";
-import { SeverityBadge, Badge } from "../common/Badge";
-import { Button } from "../common/Button";
-import { CollapsibleSection } from "../common/CollapsibleSection";
-import { CopyButton } from "../common/CopyButton";
-import { FieldLabel, Select, TextInput } from "../common/Input";
-import Modal from "../common/Modal";
+import { Clock, Laptop, Server } from "lucide-react";
+import { Section, TextBlock } from "../common/DrawerParts";
 import { EventGuide } from "../common/EventGuide";
 import { LogIntelPanel } from "./LogIntelPanel";
+import { getEventGuide } from "../../data/eventGuides";
 import { listAlerts, createAlert } from "../../api/alerts";
+import { STATUS_LABEL } from "../alerts/alertMeta";
+import { SEVERITY_CHIP, STATUS_CHIP } from "../overview/OverviewCard";
 import { formatTimestamp } from "../../utils/format";
+import { severityLabel } from "../../utils/severity";
 import { useScope } from "../../context/ScopeContext";
 import { useToast } from "../common/Toast";
-
-const STATUS_COLORS = {
-  open: theme.color.textMuted,
-  ack: theme.color.accent,
-  escalated: theme.color.severity.high,
-  resolved: theme.color.severity.ok,
-};
-
-function Field({ label, children, delayMs = 0 }) {
-  return (
-    <div className="tp-mini-pane-enter" style={{ animationDelay: `${delayMs}ms` }}>
-      <div style={{ fontSize: 11, fontWeight: 600, color: theme.color.textMuted, textTransform: "uppercase" }}>
-        {label}
-      </div>
-      <div style={{ fontSize: 14, marginTop: 2 }}>{children}</div>
-    </div>
-  );
-}
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Drawer, DrawerBody, DrawerHeader } from "@/components/base/drawer/drawer";
+import { Input } from "@/components/base/input/input";
+import { Select, SelectItem } from "@/components/base/select/select";
 
 const WINDOW_MINUTES = 15;
+const SEVERITIES = ["critical", "high", "medium", "ok"];
 
-// `showIntel` mirrors the mockup's row.showIntel toggle. Real enrichment
-// (curated feed lookups cross-referenced against this org's own
-// logs/alerts/incidents) shipped in Sprint 8 and is wired in below via
-// LogIntelPanel — this no longer says "coming soon" for a feature that's
-// actually live elsewhere in the app (IntelPage).
+// The log window, opened from the Logs page. The job here: understand one
+// event and decide whether to escalate it, so the one primary action is
+// "Create alert from this log"; the rest is one click away.
 export default function LogDetailModal({ open, onClose, log, sourceName, onFilterBySource, onFilterByWindow }) {
   const [showIntel, setShowIntel] = useState(false);
   const [triggeredAlerts, setTriggeredAlerts] = useState([]);
@@ -49,13 +33,11 @@ export default function LogDetailModal({ open, onClose, log, sourceName, onFilte
   const [alertTitle, setAlertTitle] = useState("");
   const [alertSeverity, setAlertSeverity] = useState("medium");
   const [creatingAlert, setCreatingAlert] = useState(false);
-  const [alertCreated, setAlertCreated] = useState(false);
 
   useEffect(() => {
     setTriggeredAlerts([]);
     setShowIntel(false);
     setShowCreateAlert(false);
-    setAlertCreated(false);
     if (open && log?.id) {
       listAlerts({ log_id: log.id })
         .then((data) => setTriggeredAlerts(data.items))
@@ -65,10 +47,8 @@ export default function LogDetailModal({ open, onClose, log, sourceName, onFilte
       setAlertTitle(log.event_type || "Escalated log");
       setAlertSeverity(log.severity || "medium");
     }
-    // Deliberately keyed on log?.id, not the log object itself — same
-    // reasoning as IncidentDetailModal's identical pattern: LogsPage doesn't
-    // hand back a new log object reference on every render, but keying on
-    // the object anyway would risk needless re-fetches if it ever did.
+    // Keyed on log?.id, not the log object: a new object reference for the
+    // same log must not refetch (same reasoning as IncidentDetailModal).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, log?.id]);
 
@@ -77,6 +57,8 @@ export default function LogDetailModal({ open, onClose, log, sourceName, onFilte
   const device = log.agent_id ? agents.find((a) => a.id === log.agent_id) : null;
   const rawEntries = log.raw && typeof log.raw === "object" ? Object.entries(log.raw) : [];
   const rawText = rawEntries.length > 0 ? JSON.stringify(log.raw, null, 2) : null;
+  // One quiet facts line instead of a five-field grid.
+  const facts = [formatTimestamp(log.timestamp), sourceName || log.source_id, device?.name].filter(Boolean);
 
   function handleViewDevice() {
     if (!log.agent_id) return;
@@ -106,7 +88,6 @@ export default function LogDetailModal({ open, onClose, log, sourceName, onFilte
         severity: alertSeverity,
         log_id: log.id,
       });
-      setAlertCreated(true);
       setShowCreateAlert(false);
       showToast("Alert created from this log.", "success");
       listAlerts({ log_id: log.id })
@@ -120,230 +101,121 @@ export default function LogDetailModal({ open, onClose, log, sourceName, onFilte
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Log detail" width={680}>
-      <div
-        style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: theme.space[4], marginBottom: theme.space[5] }}
-      >
-        <Field label="Timestamp" delayMs={0}>
-          {formatTimestamp(log.timestamp)}
-        </Field>
-        <Field label="Severity" delayMs={20}>
-          <SeverityBadge severity={log.severity} />
-        </Field>
-        <Field label="Event type" delayMs={40}>
-          {log.event_type}
-        </Field>
-        <Field label="Source" delayMs={60}>
-          {sourceName || log.source_id || "—"}
-        </Field>
-        <Field label="Device" delayMs={80}>
-          {device ? (
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-              <Laptop size={13} color={theme.color.textMuted} />
-              {device.name}
-              {device.hostname && (
-                <span style={{ color: theme.color.textFaint, fontSize: 12 }}>· {device.hostname}</span>
-              )}
-            </span>
-          ) : (
-            <span style={{ color: theme.color.textFaint }}>—</span>
+    <Drawer
+      isOpen={open}
+      onOpenChange={(o) => !o && onClose()}
+      placement="end"
+      size="lg"
+      className="bui-scope"
+      aria-label={log.event_type || "Log detail"}
+    >
+      <DrawerHeader title={log.event_type || "Log detail"} closeLabel="Close log" />
+      <DrawerBody>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip variant="bold" color={SEVERITY_CHIP[log.severity] ?? "neutral"}>
+              {severityLabel(log.severity)}
+            </Chip>
+          </div>
+          <p className="m-0 text-body-2-regular text-text-tertiary">{facts.join(" · ")}</p>
+
+          <TextBlock copyValue={log.message} copyLabel="Copy message" mono>
+            <span className="block max-h-[220px] overflow-y-auto">{log.message}</span>
+          </TextBlock>
+
+          {triggeredAlerts.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-body-medium text-text-secondary">
+                {triggeredAlerts.length === 1 ? "Triggered alert" : `${triggeredAlerts.length} triggered alerts`}
+              </span>
+              <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                {triggeredAlerts.map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex items-center gap-2 rounded-xl border border-border-table bg-background-primary-default px-3 py-2"
+                  >
+                    <Chip variant="bold" color={SEVERITY_CHIP[a.severity] ?? "neutral"}>
+                      {severityLabel(a.severity)}
+                    </Chip>
+                    <span className="min-w-0 flex-1 truncate text-body-regular text-text-primary">{a.title}</span>
+                    <Chip variant="bold" color={STATUS_CHIP[a.status] ?? "neutral"}>
+                      {STATUS_LABEL[a.status] ?? a.status}
+                    </Chip>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-        </Field>
-      </div>
 
-      <Field label="Message">
-        <div
-          style={{
-            marginTop: 6,
-            padding: theme.space[3],
-            background: theme.color.background,
-            border: `1px solid ${theme.color.border}`,
-            borderRadius: theme.radius.sm,
-            fontFamily: theme.font.mono,
-            fontSize: 13,
-            whiteSpace: "pre-wrap",
-            maxHeight: 220,
-            overflowY: "auto",
-            position: "relative",
-          }}
-        >
-          <div style={{ position: "absolute", top: 6, right: 8 }}>
-            <CopyButton value={log.message} label="Copy message" />
-          </div>
-          <div style={{ paddingRight: 24 }}>{log.message}</div>
-        </div>
-      </Field>
-
-      {/* Cross-navigation — jump straight into the exact filtered view an
-          analyst almost always wants next, instead of a dead-end read-only
-          modal they have to close and manually rebuild filters from. */}
-      <div style={{ display: "flex", gap: theme.space[2], marginTop: theme.space[4], flexWrap: "wrap" }}>
-        {log.agent_id && (
-          <Button size="sm" variant="secondary" onClick={handleViewDevice}>
-            <Laptop size={13} /> View this device&apos;s logs
-          </Button>
-        )}
-        {log.source_id && onFilterBySource && (
-          <Button size="sm" variant="secondary" onClick={handleViewSource}>
-            <Server size={13} /> View this source&apos;s logs
-          </Button>
-        )}
-        {onFilterByWindow && (
-          <Button size="sm" variant="secondary" onClick={handleViewWindow}>
-            <Clock size={13} /> View ±{WINDOW_MINUTES}m window
-          </Button>
-        )}
-      </div>
-
-      {triggeredAlerts.length > 0 && (
-        <Field label={`Triggered ${triggeredAlerts.length === 1 ? "alert" : `${triggeredAlerts.length} alerts`}`}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 6 }}>
-            {triggeredAlerts.map((a) => (
-              <div
-                key={a.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  padding: theme.space[2],
-                  background: theme.color.background,
-                  border: `1px solid ${theme.color.border}`,
-                  borderRadius: theme.radius.sm,
-                  fontSize: 13,
-                }}
+          {/* A log that didn't trip any rule but still looks worth a second
+              look can be raised into a real alert from here. */}
+          {!showCreateAlert ? (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setShowCreateAlert(true)}>Create alert from this log</Button>
+              {log.agent_id && (
+                <Button variant="secondary" leadingIcon={Laptop} onClick={handleViewDevice}>
+                  This device&apos;s logs
+                </Button>
+              )}
+              {log.source_id && onFilterBySource && (
+                <Button variant="secondary" leadingIcon={Server} onClick={handleViewSource}>
+                  This source&apos;s logs
+                </Button>
+              )}
+              {onFilterByWindow && (
+                <Button variant="secondary" leadingIcon={Clock} onClick={handleViewWindow}>
+                  ±{WINDOW_MINUTES}m window
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 rounded-xl border border-border-table bg-background-primary-default p-4">
+              <span className="text-body-medium text-text-primary">Create alert from this log</span>
+              <Input label="Title" value={alertTitle} onChange={setAlertTitle} />
+              <Select
+                label="Severity"
+                popoverClassName="bui-scope"
+                selectedKey={alertSeverity}
+                onSelectionChange={(key) => key && setAlertSeverity(String(key))}
               >
-                <SeverityBadge severity={a.severity} />
-                <span
-                  style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                >
-                  {a.title}
-                </span>
-                <Badge color={STATUS_COLORS[a.status]}>{a.status}</Badge>
-              </div>
-            ))}
-          </div>
-        </Field>
-      )}
-
-      {/* Manual escalation — a log that didn't trip any rule but still looks
-          worth a second look can be raised into a real alert directly from
-          here, the same way AlertDetailModal already lets an alert become an
-          incident. */}
-      <div style={{ marginTop: theme.space[4] }}>
-        {!showCreateAlert && !alertCreated && (
-          <Button size="sm" variant="secondary" onClick={() => setShowCreateAlert(true)}>
-            <ShieldPlus size={13} /> Create alert from this log
-          </Button>
-        )}
-        {alertCreated && (
-          <span className="tp-copied-badge" style={{ fontSize: 12, color: theme.color.severity.ok }}>
-            ✓ Alert created
-          </span>
-        )}
-        {showCreateAlert && (
-          <div
-            className="tp-mini-pane-enter"
-            style={{
-              marginTop: theme.space[2],
-              padding: theme.space[4],
-              border: `1px solid ${theme.color.accent}`,
-              borderRadius: theme.radius.md,
-              background: "rgba(0,212,255,0.05)",
-            }}
-          >
-            <div style={{ display: "flex", gap: theme.space[3], marginBottom: theme.space[3] }}>
-              <div style={{ flex: 1 }}>
-                <FieldLabel label="Title">
-                  <TextInput value={alertTitle} onChange={(e) => setAlertTitle(e.target.value)} />
-                </FieldLabel>
-              </div>
-              <div style={{ width: 140 }}>
-                <FieldLabel label="Severity">
-                  <Select value={alertSeverity} onChange={(e) => setAlertSeverity(e.target.value)}>
-                    <option value="critical">Critical</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="ok">Info</option>
-                  </Select>
-                </FieldLabel>
+                {SEVERITIES.map((s) => (
+                  <SelectItem key={s} id={s}>
+                    {severityLabel(s)}
+                  </SelectItem>
+                ))}
+              </Select>
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setShowCreateAlert(false)}>
+                  Cancel
+                </Button>
+                <Button disabled={!alertTitle.trim() || creatingAlert} onClick={handleCreateAlert}>
+                  {creatingAlert ? "Creating…" : "Create alert"}
+                </Button>
               </div>
             </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: theme.space[2] }}>
-              <Button size="sm" variant="secondary" onClick={() => setShowCreateAlert(false)}>
-                Cancel
-              </Button>
-              <Button size="sm" disabled={!alertTitle.trim() || creatingAlert} onClick={handleCreateAlert}>
-                {creatingAlert ? "Creating…" : "Create alert"}
-              </Button>
-            </div>
+          )}
+
+          <div className="flex flex-col">
+            {getEventGuide(log.event_type) && (
+              <Section title="About this event">
+                <EventGuide eventType={log.event_type} />
+              </Section>
+            )}
+
+            {rawText && (
+              <Section title="Raw data">
+                <TextBlock copyValue={rawText} copyLabel="Copy raw JSON" mono>
+                  <span className="block max-h-[200px] overflow-y-auto break-all">{rawText}</span>
+                </TextBlock>
+              </Section>
+            )}
+
+            <Section title="Threat intel enrichment" onToggle={setShowIntel}>
+              <LogIntelPanel open={open && showIntel} text={log.message} />
+            </Section>
           </div>
-        )}
-      </div>
-
-      <EventGuide eventType={log.event_type} />
-
-      {rawText && (
-        <div style={{ marginTop: theme.space[4] }}>
-          <CollapsibleSection
-            icon={Braces}
-            title="Raw data"
-            right={<CopyButton value={rawText} label="Copy raw JSON" />}
-          >
-            <pre
-              style={{
-                margin: 0,
-                fontFamily: theme.font.mono,
-                fontSize: 12,
-                whiteSpace: "pre-wrap",
-                wordBreak: "break-all",
-                color: theme.color.textMuted,
-                maxHeight: 200,
-                overflowY: "auto",
-              }}
-            >
-              {rawText}
-            </pre>
-          </CollapsibleSection>
         </div>
-      )}
-
-      <div style={{ marginTop: theme.space[5] }}>
-        <button
-          type="button"
-          onClick={() => setShowIntel((v) => !v)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            width: "100%",
-            background: "none",
-            border: "none",
-            padding: 0,
-            cursor: "pointer",
-            color: theme.color.text,
-            fontSize: 13,
-            fontWeight: 600,
-          }}
-        >
-          {showIntel ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <Radar size={14} color={theme.color.accent} />
-          Threat intel enrichment
-        </button>
-        {showIntel && (
-          <div
-            className="tp-mini-pane-enter"
-            style={{
-              marginTop: theme.space[3],
-              padding: theme.space[4],
-              border: `1px solid ${theme.color.border}`,
-              borderRadius: theme.radius.sm,
-              background: theme.color.background,
-            }}
-          >
-            <LogIntelPanel open={open && showIntel} text={log.message} />
-          </div>
-        )}
-      </div>
-    </Modal>
+      </DrawerBody>
+    </Drawer>
   );
 }
