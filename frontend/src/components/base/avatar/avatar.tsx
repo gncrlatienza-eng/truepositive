@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import type { HTMLAttributes, Ref } from "react";
 import { cx, sortCx } from "@/utils/cx";
 
@@ -50,30 +49,11 @@ const styles = sortCx({
   },
 });
 
-export function Avatar({
-  size = "md",
-  color = "neutral",
-  src,
-  alt,
-  initials,
-  className,
-  ref,
-  ...props
-}: AvatarProps) {
+export function Avatar({ size = "md", color = "neutral", src, alt, initials, className, ref, ...props }: AvatarProps) {
   return (
-    <span
-      ref={ref}
-      className={cx(styles.base, styles.size[size], styles.color[color], className)}
-      {...props}
-    >
+    <span ref={ref} className={cx(styles.base, styles.size[size], styles.color[color], className)} {...props}>
       {src ? (
-        <img
-          src={src}
-          alt={alt ?? ""}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover"
-        />
+        <img src={src} alt={alt ?? ""} loading="lazy" decoding="async" className="size-full object-cover" />
       ) : (
         initials
       )}

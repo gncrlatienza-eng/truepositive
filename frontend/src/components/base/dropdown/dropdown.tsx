@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useContext, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   Button as AriaButton,
   Dialog as AriaDialog,
@@ -130,8 +138,10 @@ export function DropdownTrigger({ className, ...props }: ComponentProps<typeof A
 
 /* ------------------------------------------------------------------- panel */
 
-export interface DropdownPopoverProps
-  extends Pick<ComponentProps<typeof AriaPopover>, "placement" | "offset" | "crossOffset"> {
+export interface DropdownPopoverProps extends Pick<
+  ComponentProps<typeof AriaPopover>,
+  "placement" | "offset" | "crossOffset"
+> {
   "aria-label": string;
   /** Extra classes on the panel — e.g. a width override (default w-[266px]). */
   className?: string;
@@ -164,12 +174,7 @@ export function DropdownPopover({
       placement={placement}
       offset={offset}
       crossOffset={crossOffset}
-      className={cx(
-        MENU_POPOVER_WIDTH,
-        MENU_POPOVER_SURFACE,
-        variant === "compact" && MENU_POPOVER_COMPACT,
-        className,
-      )}
+      className={cx(MENU_POPOVER_WIDTH, MENU_POPOVER_SURFACE, variant === "compact" && MENU_POPOVER_COMPACT, className)}
     >
       {/* gap-1 keeps bare DropdownItems 4px apart, the same rhythm as the
           Select listbox; DropdownDivider's margins are sized to absorb it. */}
@@ -238,5 +243,13 @@ export function DropdownItem({ selected, onSelect, className, children }: Dropdo
  *  my-1.5 + the dialog's gap-1 on both sides = the original 10px breathing room. */
 export function DropdownDivider({ className }: { className?: string }) {
   const compact = useContext(DropdownVariantContext) === "compact";
-  return <div className={cx("-mx-2.5 my-1.5 h-px shrink-0 bg-border-button-default", compact && MENU_DIVIDER_COMPACT, className)} />;
+  return (
+    <div
+      className={cx(
+        "-mx-2.5 my-1.5 h-px shrink-0 bg-border-button-default",
+        compact && MENU_DIVIDER_COMPACT,
+        className,
+      )}
+    />
+  );
 }

@@ -30,11 +30,5 @@ const styles = sortCx({
 });
 
 export function Counter({ color = "neutral", className, ref, ...props }: CounterProps) {
-  return (
-    <span
-      ref={ref}
-      className={cx(styles.base, styles.color[color], className)}
-      {...props}
-    />
-  );
+  return <span ref={ref} className={cx(styles.base, styles.color[color], className)} {...props} />;
 }

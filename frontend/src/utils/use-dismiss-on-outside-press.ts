@@ -43,10 +43,7 @@ export function useDismissOnOutsidePress(
  *   const allowOpenChange = useTriggerToggle(isOpen, triggerRef);
  *   <AriaSelect onOpenChange={(o) => allowOpenChange(o) && setIsOpen(o)} …
  */
-export function useTriggerToggle(
-  isOpen: boolean,
-  triggerRef: RefObject<HTMLElement | null>,
-) {
+export function useTriggerToggle(isOpen: boolean, triggerRef: RefObject<HTMLElement | null>) {
   const suppressReopenRef = useRef(false);
 
   useEffect(() => {
