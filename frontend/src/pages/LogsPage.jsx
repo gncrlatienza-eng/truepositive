@@ -1,29 +1,34 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { BookOpen } from "lucide-react";
-import { theme } from "../styles/theme";
+import { Filter, X } from "lucide-react";
 import { exportLogsCsv, listLogs } from "../api/logs";
 import { listSources } from "../api/sources";
 import { useScope } from "../context/ScopeContext";
 import { SetupLockOverlay } from "../components/common/SetupLockOverlay";
-import { Card } from "../components/common/Card";
-import { Button } from "../components/common/Button";
-import { FieldLabel, Select, TextInput } from "../components/common/Input";
-import { Badge, SeverityBadge } from "../components/common/Badge";
-import { Table } from "../components/common/Table";
 import LogDetailModal from "../components/logs/LogDetailModal";
+import { SEVERITY_CHIP } from "../components/overview/OverviewCard";
 import { formatTimestamp } from "../utils/format";
+import { severityLabel } from "../utils/severity";
 import { useToast } from "../components/common/Toast";
-import { getEventGuide } from "../data/eventGuides";
+import { useIsPhone } from "../hooks/useIsPhone";
+import { cx } from "@/utils/cx";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Select, SelectItem } from "@/components/base/select/select";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@/components/base/table/table";
 
 const PAGE_SIZE = 20;
 const REFRESH_INTERVAL_MS = 30_000;
+const SEVERITIES = ["critical", "high", "medium", "ok"];
 
 const HOUR_FILTERS = [
   { key: "all", label: "All time", hours: null },
-  { key: "1h", label: "Last hour", hours: 1 },
-  { key: "24h", label: "Last 24h", hours: 24 },
-  { key: "7d", label: "Last 7 days", hours: 24 * 7 },
+  { key: "1h", label: "1h", hours: 1 },
+  { key: "24h", label: "24h", hours: 24 },
+  { key: "7d", label: "7d", hours: 24 * 7 },
 ];
 
 function sinceFor(hours) {
@@ -31,9 +36,65 @@ function sinceFor(hours) {
   return new Date(Date.now() - hours * 3600 * 1000).toISOString();
 }
 
+function WindowTabs({ value, onChange }) {
+  return (
+    <SegmentedControl
+      aria-label="Time window"
+      selectedKeys={[value]}
+      onSelectionChange={(keys) => {
+        const next = [...keys][0];
+        if (next) onChange(next);
+      }}
+    >
+      {HOUR_FILTERS.map((h) => (
+        <SegmentedControlItem key={h.key} id={h.key}>
+          {h.label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  );
+}
+
+function SeveritySelect({ value, onChange }) {
+  return (
+    <Select
+      aria-label="Severity"
+      className="w-40"
+      selectedKey={value || "all"}
+      onSelectionChange={(key) => onChange(key === "all" ? "" : String(key))}
+    >
+      <SelectItem id="all">All severities</SelectItem>
+      {SEVERITIES.map((s) => (
+        <SelectItem key={s} id={s}>
+          {severityLabel(s)}
+        </SelectItem>
+      ))}
+    </Select>
+  );
+}
+
+function SourceSelect({ value, sources, onChange }) {
+  return (
+    <Select
+      aria-label="Source"
+      className="w-48"
+      selectedKey={value || "all"}
+      onSelectionChange={(key) => onChange(key === "all" ? "" : String(key))}
+    >
+      <SelectItem id="all">All sources</SelectItem>
+      {sources.map((s) => (
+        <SelectItem key={s.id} id={s.id}>
+          {s.name}
+        </SelectItem>
+      ))}
+    </Select>
+  );
+}
+
 export default function LogsPage() {
   const showToast = useToast();
   const { scope } = useScope();
+  const isPhone = useIsPhone();
   const scopedAgentId = scope.mode === "agent" ? scope.agentId : undefined;
   const [sources, setSources] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -47,36 +108,41 @@ export default function LogsPage() {
   const [severity, setSeverity] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [hourFilter, setHourFilter] = useState("all");
-  // Set from the log detail modal's "View ±Nm window" action — a contextual
+  const [showFilters, setShowFilters] = useState(false);
+  // Set from the log window's "View ±Nm window" action — a contextual
   // since/until pair that overrides hourFilter's presets while active, so
   // "what else happened right around this event" doesn't require rebuilding
-  // filters by hand. Cleared back to hourFilter via the chip's own close.
+  // filters by hand. Cleared with the chip's own close button.
   const [customWindow, setCustomWindow] = useState(null);
-  // Real server-side pagination, not a client-side slice of a capped fetch
-  // — with a few hundred logs, the old `limit: 100` fetch-once approach
-  // silently made anything past the 100 most recent unreachable from the
-  // UI. Every filter change below resets this back to page 0.
+  // Real server-side pagination, not a client-side slice of a capped fetch.
+  // Every filter change below resets this back to page 0.
   const [page, setPage] = useState(0);
   const [selectedLog, setSelectedLog] = useState(null);
+  // Touch targets: 32px on phones, 24px compact on desktop.
+  const actionSize = isPhone ? "small" : "xs";
 
   const sourceNameById = Object.fromEntries(sources.map((s) => [s.id, s.name]));
+
+  const filterParams = useCallback(() => {
+    const params = {};
+    if (q) params.q = q;
+    if (severity) params.severity = severity;
+    if (sourceId) params.source_id = sourceId;
+    if (scopedAgentId) params.agent_id = scopedAgentId;
+    if (customWindow) {
+      params.since = customWindow.since;
+      params.until = customWindow.until;
+    } else {
+      const since = sinceFor(HOUR_FILTERS.find((h) => h.key === hourFilter)?.hours);
+      if (since) params.since = since;
+    }
+    return params;
+  }, [q, severity, sourceId, hourFilter, customWindow, scopedAgentId]);
 
   const refresh = useCallback(
     (silent = false) => {
       if (!silent) setLoading(true);
-      const params = { limit: PAGE_SIZE, offset: page * PAGE_SIZE, sort: "timestamp_desc" };
-      if (q) params.q = q;
-      if (severity) params.severity = severity;
-      if (sourceId) params.source_id = sourceId;
-      if (scopedAgentId) params.agent_id = scopedAgentId;
-      if (customWindow) {
-        params.since = customWindow.since;
-        params.until = customWindow.until;
-      } else {
-        const since = sinceFor(HOUR_FILTERS.find((h) => h.key === hourFilter)?.hours);
-        if (since) params.since = since;
-      }
-
+      const params = { ...filterParams(), limit: PAGE_SIZE, offset: page * PAGE_SIZE, sort: "timestamp_desc" };
       return listLogs(params)
         .then((data) => {
           setLogs(data.items);
@@ -86,7 +152,7 @@ export default function LogsPage() {
           if (!silent) setLoading(false);
         });
     },
-    [q, severity, sourceId, hourFilter, customWindow, page, scopedAgentId],
+    [filterParams, page],
   );
 
   useEffect(() => {
@@ -102,14 +168,20 @@ export default function LogsPage() {
   useEffect(() => {
     refresh().catch(() => showToast("Could not load logs.", "error"));
 
-    // Silent background refresh — matches Overview's own 30s cadence, so
-    // logs actually arriving mid-investigation show up without a manual
-    // reload, the same reasoning as the agent's own 30s shipping interval.
+    // Silent background refresh, so logs arriving mid-investigation show up
+    // without a manual reload.
     const interval = setInterval(() => {
       refresh(true).catch(() => {});
     }, REFRESH_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [refresh, showToast]);
+
+  function setFilter(setter) {
+    return (value) => {
+      setter(value);
+      setPage(0);
+    };
+  }
 
   function handleFilterBySource(newSourceId) {
     setCustomWindow(null);
@@ -130,274 +202,189 @@ export default function LogsPage() {
 
   async function handleExport() {
     try {
-      const params = {};
-      if (q) params.q = q;
-      if (severity) params.severity = severity;
-      if (sourceId) params.source_id = sourceId;
-      if (scopedAgentId) params.agent_id = scopedAgentId;
-      if (customWindow) {
-        params.since = customWindow.since;
-        params.until = customWindow.until;
-      } else {
-        const since = sinceFor(HOUR_FILTERS.find((h) => h.key === hourFilter)?.hours);
-        if (since) params.since = since;
-      }
-      await exportLogsCsv(params);
+      await exportLogsCsv(filterParams());
     } catch {
       showToast("Could not export logs.", "error");
     }
   }
 
-  const columns = [
-    {
-      key: "timestamp",
-      label: "Time",
-      sortable: true,
-      sortValue: (row) => row.timestamp,
-      render: (row) => formatTimestamp(row.timestamp),
-    },
-    {
-      key: "severity",
-      label: "Severity",
-      sortable: true,
-      render: (row) => <SeverityBadge severity={row.severity} />,
-    },
-    {
-      key: "event_type",
-      label: "Event type",
-      sortable: true,
-      render: (row) => (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          {row.event_type}
-          {getEventGuide(row.event_type) && (
-            <BookOpen size={12} color={theme.color.textFaint} title="A learning guide is available for this event" />
-          )}
-        </span>
-      ),
-    },
-    { key: "source", label: "Source", render: (row) => sourceNameById[row.source_id] || "—" },
-    {
-      key: "message",
-      label: "Message",
-      render: (row) => (
-        // Muted, not full-strength text — the raw message frequently just
-        // restates the event type + source already shown in their own
-        // columns (real agent-collected logs can carry more than that, but
-        // when they don't, this shouldn't visually compete with the columns
-        // that already say the same thing).
-        <span
-          style={{
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            display: "block",
-            maxWidth: 480,
-            color: theme.color.textMuted,
-          }}
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const filterControls = (
+    <>
+      {customWindow ? (
+        <button
+          type="button"
+          onClick={() => setFilter(setCustomWindow)(null)}
+          className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border-button-default bg-transparent px-3 py-1 text-body-2-medium text-text-primary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
         >
-          {row.message}
-        </span>
-      ),
-    },
-  ];
+          {customWindow.label}
+          <X size={14} strokeWidth={1.6} aria-hidden="true" />
+          <span className="sr-only">Clear time window</span>
+        </button>
+      ) : (
+        <WindowTabs value={hourFilter} onChange={setFilter(setHourFilter)} />
+      )}
+      <SeveritySelect value={severity} onChange={setFilter(setSeverity)} />
+      <SourceSelect value={sourceId} sources={sources} onChange={setFilter(setSourceId)} />
+    </>
+  );
 
   return (
     <SetupLockOverlay variant="compact">
       {({ agentOfflineOnly }) => (
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: "flex",
-            flexDirection: "column",
-            padding: theme.space[7],
-            boxSizing: "border-box",
-          }}
-        >
-          <div
-            style={{
-              flex: 1,
-              minHeight: 0,
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-end",
-                marginBottom: theme.space[6],
-                flexShrink: 0,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: theme.color.textMuted,
-                    letterSpacing: "0.07em",
-                    textTransform: "uppercase",
-                    marginBottom: 9,
-                  }}
-                >
-                  Logs
-                </div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-                  <h1 style={{ fontSize: 34, letterSpacing: "-0.025em", margin: 0 }}>Log search</h1>
-                  {!loading && (
-                    <Badge color={theme.color.accent}>
-                      {total.toLocaleString()} {total === 1 ? "log" : "logs"}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <Button variant="secondary" onClick={handleExport}>
-                Export CSV
-              </Button>
-            </div>
-
-            {/* The search/filter bar + table is the "live" surface here —
-                same reasoning as Overview's KPI/chart block — dimmed while
-                the agent is offline so it doesn't look like a genuinely
-                current feed when nothing new can be arriving. */}
-            <Card
-              className={agentOfflineOnly ? "tp-agent-offline" : ""}
-              style={{
-                flex: 1,
-                minHeight: 0,
-                display: "flex",
-                flexDirection: "column",
-                opacity: agentOfflineOnly ? 0.55 : 1,
-                filter: agentOfflineOnly ? "grayscale(65%)" : "none",
-                transition: "opacity 200ms ease-out, filter 200ms ease-out",
-              }}
-              bodyStyle={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: theme.space[4],
-                  padding: theme.space[4],
-                  borderBottom: `1px solid ${theme.color.border}`,
-                  flexShrink: 0,
-                }}
-              >
-                <div style={{ flex: "2 1 220px", minWidth: 200 }}>
-                  <FieldLabel label="Search">
-                    <TextInput
-                      placeholder="Search message or event type…"
-                      value={q}
-                      onChange={(e) => {
-                        setQ(e.target.value);
-                        setPage(0);
-                      }}
-                    />
-                  </FieldLabel>
-                </div>
-                <div style={{ flex: "1 1 140px", minWidth: 140 }}>
-                  <FieldLabel label="Severity">
-                    <Select
-                      value={severity}
-                      onChange={(e) => {
-                        setSeverity(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">All</option>
-                      <option value="critical">Critical</option>
-                      <option value="high">High</option>
-                      <option value="medium">Medium</option>
-                      <option value="ok">Info</option>
-                    </Select>
-                  </FieldLabel>
-                </div>
-                <div style={{ flex: "1 1 160px", minWidth: 160 }}>
-                  <FieldLabel label="Source">
-                    <Select
-                      value={sourceId}
-                      onChange={(e) => {
-                        setSourceId(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">All sources</option>
-                      {sources.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </FieldLabel>
-                </div>
-                <div style={{ flex: "1 1 140px", minWidth: 140 }}>
-                  <FieldLabel label="Window">
-                    <Select
-                      value={hourFilter}
-                      disabled={!!customWindow}
-                      onChange={(e) => {
-                        setHourFilter(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      {HOUR_FILTERS.map((h) => (
-                        <option key={h.key} value={h.key}>
-                          {h.label}
-                        </option>
-                      ))}
-                    </Select>
-                  </FieldLabel>
-                </div>
-              </div>
-
-              {customWindow && (
-                <div
-                  className="tp-mini-pane-enter"
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: theme.space[2],
-                    padding: `${theme.space[2]}px ${theme.space[4]}px`,
-                    borderBottom: `1px solid ${theme.color.border}`,
-                    flexShrink: 0,
-                  }}
-                >
-                  <Badge color={theme.color.accent}>{customWindow.label}</Badge>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomWindow(null);
-                      setPage(0);
-                    }}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      color: theme.color.textMuted,
-                      cursor: "pointer",
-                      fontSize: 12,
-                      textDecoration: "underline",
-                    }}
-                  >
-                    Clear
-                  </button>
-                </div>
-              )}
-
+        <div className="bui-scope flex min-h-0 flex-1 flex-col overflow-hidden">
+          <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-separator-border px-4 pt-6 pb-5 sm:px-6">
+            <div className="min-w-0">
+              <h1 className="text-title-1-semibold text-text-primary">Logs</h1>
               {!loading && (
-                <Table
-                  columns={columns}
-                  rows={logs}
-                  rowKey={(row) => row.id}
-                  emptyMessage="No logs match these filters."
-                  onRowClick={setSelectedLog}
-                  page={page}
-                  pageCount={Math.max(1, Math.ceil(total / PAGE_SIZE))}
-                  onPageChange={setPage}
-                />
+                <p className="mt-1 text-body-regular text-text-secondary">
+                  {total.toLocaleString()} {total === 1 ? "log" : "logs"}
+                </p>
               )}
-            </Card>
+            </div>
+            <Button variant="secondary" size="small" onClick={handleExport}>
+              Export CSV
+            </Button>
+          </header>
+
+          {/* While the agent is offline the feed is stale; it loses its
+              colour (grayscale only, so text keeps its contrast). */}
+          <div
+            className={cx(
+              "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-5 pb-8 transition-[filter] duration-200 sm:px-6",
+              agentOfflineOnly && "grayscale-[65%]",
+            )}
+          >
+            <div className="flex flex-wrap items-center gap-3">
+              <SearchField
+                className="min-w-[200px] flex-1 sm:max-w-sm"
+                placeholder="Search message or event type"
+                aria-label="Search logs"
+                value={q}
+                onChange={setFilter(setQ)}
+              />
+              {isPhone ? (
+                <Button
+                  variant="secondary"
+                  size="small"
+                  leadingIcon={Filter}
+                  aria-expanded={showFilters}
+                  onClick={() => setShowFilters((v) => !v)}
+                >
+                  Filters
+                </Button>
+              ) : (
+                filterControls
+              )}
+            </div>
+            {isPhone && showFilters && (
+              <div className="flex flex-col items-start gap-3 overflow-x-auto">{filterControls}</div>
+            )}
+
+            <section className="min-w-0 rounded-2xl border border-border-table bg-background-secondary-default">
+              {loading ? (
+                <div className="flex flex-col gap-3 p-5">
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                </div>
+              ) : logs.length === 0 ? (
+                <p className="py-10 text-center text-body-regular text-text-tertiary">No logs match these filters.</p>
+              ) : isPhone ? (
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {logs.map((l) => (
+                    <li key={l.id} className="border-b border-border-table last:border-b-0">
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedLog(l)}
+                        onKeyDown={(e) => e.key === "Enter" && setSelectedLog(l)}
+                        className="flex cursor-pointer flex-col gap-1.5 px-4 py-3 outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <Chip variant="bold" color={SEVERITY_CHIP[l.severity] ?? "neutral"}>
+                            {severityLabel(l.severity)}
+                          </Chip>
+                          <span className="text-body-2-regular text-text-tertiary">{formatTimestamp(l.timestamp)}</span>
+                        </div>
+                        <span className="text-body-medium text-text-primary">{l.event_type}</span>
+                        <span className="line-clamp-2 text-body-2-regular text-text-secondary">{l.message}</span>
+                        {sourceNameById[l.source_id] && (
+                          <span className="text-body-2-regular text-text-tertiary">{sourceNameById[l.source_id]}</span>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Table
+                  aria-label="Logs"
+                  size="sm"
+                  className="tp-quiet-table"
+                  onRowAction={(key) => setSelectedLog(logs.find((l) => l.id === key) ?? null)}
+                >
+                  <TableHeader>
+                    <TableColumn id="severity">Severity</TableColumn>
+                    <TableColumn id="timestamp">Time</TableColumn>
+                    <TableColumn id="event" isRowHeader>
+                      Event
+                    </TableColumn>
+                    <TableColumn id="message">Message</TableColumn>
+                  </TableHeader>
+                  <TableBody items={logs}>
+                    {(l) => (
+                      <TableRow id={l.id} className="cursor-pointer hover:bg-background-secondary-hover">
+                        <TableCell>
+                          <Chip variant="bold" color={SEVERITY_CHIP[l.severity] ?? "neutral"}>
+                            {severityLabel(l.severity)}
+                          </Chip>
+                        </TableCell>
+                        <TableCell>
+                          <span className="whitespace-nowrap text-text-secondary">{formatTimestamp(l.timestamp)}</span>
+                        </TableCell>
+                        <TableCell>
+                          <span className="block truncate font-medium text-text-primary">{l.event_type}</span>
+                          {sourceNameById[l.source_id] && (
+                            <span className="block truncate text-text-tertiary">{sourceNameById[l.source_id]}</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <span className="block max-w-[480px] truncate text-text-primary" title={l.message}>
+                            {l.message}
+                          </span>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              )}
+              {!loading && pageCount > 1 && (
+                <footer className="flex items-center justify-between gap-3 border-t border-border-table px-4 py-3">
+                  <span className="text-body-2-regular text-text-tertiary">
+                    Page {page + 1} of {pageCount}
+                  </span>
+                  <span className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size={actionSize}
+                      disabled={page === 0}
+                      onClick={() => setPage(page - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size={actionSize}
+                      disabled={page + 1 >= pageCount}
+                      onClick={() => setPage(page + 1)}
+                    >
+                      Next
+                    </Button>
+                  </span>
+                </footer>
+              )}
+            </section>
           </div>
 
           <LogDetailModal
