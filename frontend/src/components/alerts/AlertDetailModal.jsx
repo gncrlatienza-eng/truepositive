@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Laptop, ListFilter } from "lucide-react";
 import { severityLabel } from "../../utils/severity";
-import { CopyButton } from "../common/CopyButton";
+import { Section, TextBlock } from "../common/DrawerParts";
 import { EventGuide } from "../common/EventGuide";
 import { LogIntelPanel } from "../logs/LogIntelPanel";
 import { getLog } from "../../api/logs";
@@ -17,34 +17,6 @@ import { Button } from "@/components/base/buttons/button";
 import { Chip } from "@/components/base/badges/chip";
 import { Drawer, DrawerBody, DrawerHeader } from "@/components/base/drawer/drawer";
 import { Select, SelectItem } from "@/components/base/select/select";
-
-// A collapsed section: secondary facts stay one click away instead of all
-// competing for attention at once.
-function Section({ title, onToggle, children }) {
-  return (
-    <details className="group border-t border-border-table py-3" onToggle={(e) => onToggle?.(e.currentTarget.open)}>
-      <summary className="cursor-pointer list-none text-body-medium text-text-secondary outline-none marker:hidden hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
-        {title}
-      </summary>
-      <div className="pt-3">{children}</div>
-    </details>
-  );
-}
-
-function TextBlock({ children, copyValue, copyLabel, mono }) {
-  return (
-    <div className="relative rounded-xl border border-border-table bg-background-primary-default p-3 pr-10">
-      <div
-        className={mono ? "font-mono text-body-2-regular whitespace-pre-wrap" : "text-body-regular whitespace-pre-wrap"}
-      >
-        {children}
-      </div>
-      <div className="absolute top-2 right-2">
-        <CopyButton value={copyValue} label={copyLabel} />
-      </div>
-    </div>
-  );
-}
 
 // The alert window, opened from the Alerts page and from the Overview's
 // "Needs attention" list. Props are unchanged so both callers keep working.
