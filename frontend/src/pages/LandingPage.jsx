@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CodeXml, Download, GraduationCap, MessageSquareText, Monitor, ShieldAlert, ShieldCheck } from "lucide-react";
 import { theme } from "../styles/theme";
-import { PrimaryLink, OutlineLink } from "../components/auth/fields";
+import { LinkButton } from "../components/common/LinkButton";
 import LivePipeline from "../components/landing/LivePipeline";
 import LiveDashboard from "../components/landing/LiveDashboard";
 import FeatureTabs from "../components/landing/FeatureTabs";
@@ -11,7 +11,6 @@ import SoftAurora from "../components/landing/bits/SoftAurora";
 import Magnet from "../components/landing/bits/Magnet";
 import SectionDots from "../components/landing/SectionDots";
 import StarBorder from "../components/landing/bits/StarBorder";
-import SpotlightCard from "../components/landing/bits/SpotlightCard";
 import "./landing.css";
 
 // Marketing page (2026-11-06). Same dark tokens, font, buttons and dashboard
@@ -125,8 +124,6 @@ function useInView(threshold = 0.4) {
   return [ref, visible];
 }
 
-const buttonStyle = { display: "inline-flex", width: "auto", padding: "12px 24px", fontSize: 15 };
-
 // The page's one primary action: a light travels around its border
 // (React Bits StarBorder) and the button leans a few px toward the cursor
 // (React Bits Magnet). Both hold still under prefers-reduced-motion.
@@ -171,9 +168,9 @@ function Nav() {
           <Link to="/login" className="lp-nav-login">
             Log in
           </Link>
-          <PrimaryLink to="/demo" style={{ ...buttonStyle, padding: "8px 16px", fontSize: 14 }}>
+          <LinkButton to="/demo" size="small">
             Try the live demo
-          </PrimaryLink>
+          </LinkButton>
         </div>
       </div>
     </header>
@@ -217,20 +214,16 @@ function Screen({ className = "", children, ...rest }) {
   );
 }
 
-// `backdrop`: rendered as the blurred, non-interactive background behind the
-// login/signup modal (AuthModalShell), so it leaves page-level behaviour
-// (scroll snapping on <html>, the section dots) to the real page.
-export default function LandingPage({ backdrop = false }) {
+export default function LandingPage() {
   const live = useLiveDemo();
   const [reduceMotion] = useState(prefersReducedMotion);
 
   // Section-by-section scroll snapping is set on <html>, so add it only
   // while this page is mounted and take it off when leaving for the app.
   useEffect(() => {
-    if (backdrop) return undefined;
     document.documentElement.classList.add("lp-snap-root");
     return () => document.documentElement.classList.remove("lp-snap-root");
-  }, [backdrop]);
+  }, []);
 
   return (
     <div
@@ -278,7 +271,7 @@ export default function LandingPage({ backdrop = false }) {
       />
 
       <Nav />
-      {!backdrop && <SectionDots sections={SECTIONS} />}
+      <SectionDots sections={SECTIONS} />
 
       <main>
         <section id="top" className="lp-screen lp-hero is-visible">
@@ -291,9 +284,9 @@ export default function LandingPage({ backdrop = false }) {
               </p>
               <div className="lp-actions">
                 <DemoButton />
-                <OutlineLink to="/onboarding" style={buttonStyle}>
+                <LinkButton to="/onboarding" variant="secondary" className="lp-cta-secondary">
                   Create a workspace
-                </OutlineLink>
+                </LinkButton>
               </div>
               <p className="lp-note">The demo is a read-only workspace with sample data. No signup.</p>
             </div>
@@ -346,12 +339,12 @@ export default function LandingPage({ backdrop = false }) {
             <ul className="lp-limits">
               {LIMITS.map((item) => (
                 <li key={item.title}>
-                  <SpotlightCard>
+                  <div className="bui-scope h-full rounded-2xl border border-border-table bg-background-secondary-default p-5">
                     <strong>
                       <IconTitle icon={item.icon}>{item.title}</IconTitle>
                     </strong>
                     {item.body}
-                  </SpotlightCard>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -367,9 +360,9 @@ export default function LandingPage({ backdrop = false }) {
             </h2>
             <div className="lp-actions">
               <DemoButton />
-              <OutlineLink to="/onboarding" style={buttonStyle}>
+              <LinkButton to="/onboarding" variant="secondary" className="lp-cta-secondary">
                 Create a workspace
-              </OutlineLink>
+              </LinkButton>
             </div>
           </div>
 

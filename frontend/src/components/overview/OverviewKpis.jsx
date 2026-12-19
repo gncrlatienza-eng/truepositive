@@ -28,5 +28,12 @@ export function OverviewKpis({ kpis, onSelect }) {
     seriesLabels: (kpi.sparkline ?? []).map((p) => formatLocalHour(p.bucket_start) ?? p.hour_label),
   }));
 
-  return <StatCards variant="sparkline" plainDelta stats={stats} onSelect={(stat) => onSelect(stat.key)} />;
+  return (
+    <StatCards
+      variant="sparkline"
+      plainDelta
+      stats={stats}
+      onSelect={onSelect ? (stat) => onSelect(stat.key) : undefined}
+    />
+  );
 }
