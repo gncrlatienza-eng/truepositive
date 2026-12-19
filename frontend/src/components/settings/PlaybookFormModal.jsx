@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
 import { createPlaybook, updatePlaybook } from "../../api/playbooks";
 import { Button } from "../common/Button";
 import { Checkbox, FieldLabel, Select, TextInput } from "../common/Input";
@@ -85,7 +84,9 @@ export default function PlaybookFormModal({ open, onClose, onSaved, playbook }) 
   return (
     <Modal open={open} onClose={onClose} title={playbook ? "Edit playbook" : "New playbook"} width={540}>
       {error && (
-        <div style={{ color: theme.color.severity.critical, fontSize: 13, marginBottom: theme.space[4] }}>{error}</div>
+        <div role="alert" className="mb-4 text-body-regular text-status-rose-text">
+          {error}
+        </div>
       )}
 
       <FieldLabel label="Name">
@@ -95,16 +96,8 @@ export default function PlaybookFormModal({ open, onClose, onSaved, playbook }) 
         <TextInput value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={2000} />
       </FieldLabel>
 
-      <div
-        style={{
-          marginBottom: theme.space[4],
-          paddingTop: theme.space[3],
-          borderTop: `1px solid ${theme.color.border}`,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 600, color: theme.color.textMuted, marginBottom: theme.space[3] }}>
-          TRIGGER — fires when a log matches all conditions
-        </div>
+      <fieldset className="m-0 mb-4 border-0 border-t border-border-table p-0 pt-3">
+        <legend className="p-0 pr-2 text-body-2-medium text-text-secondary">When a log matches</legend>
         <FieldLabel label="Match event type" hint="Optional — exact match">
           <TextInput value={form.event_type} onChange={(e) => set("event_type", e.target.value)} maxLength={100} />
         </FieldLabel>
@@ -117,61 +110,42 @@ export default function PlaybookFormModal({ open, onClose, onSaved, playbook }) 
             <option value="critical">Critical</option>
           </Select>
         </FieldLabel>
-      </div>
+      </fieldset>
 
-      <div
-        style={{
-          marginBottom: theme.space[5],
-          paddingTop: theme.space[3],
-          borderTop: `1px solid ${theme.color.border}`,
-        }}
-      >
-        <div style={{ fontSize: 12, fontWeight: 600, color: theme.color.textMuted, marginBottom: theme.space[3] }}>
-          ACTIONS — executed when trigger fires
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
+      <fieldset className="m-0 mb-5 border-0 border-t border-border-table p-0 pt-3">
+        <legend className="p-0 pr-2 text-body-2-medium text-text-secondary">Then</legend>
+        <div className="flex flex-col gap-2">
           <Checkbox
-            label="Create incident automatically"
+            label="Create an incident"
             checked={form.auto_create_incident}
             onChange={(e) => set("auto_create_incident", e.target.checked)}
           />
           <Checkbox
-            label={
-              <span>
-                Block source IP <span style={{ fontSize: 11, color: theme.color.textMuted }}>(stub — logs action)</span>
-              </span>
-            }
+            label="Block the source IP"
             checked={form.block_ip}
             onChange={(e) => set("block_ip", e.target.checked)}
           />
           <Checkbox
-            label={
-              <span>
-                Disable user account{" "}
-                <span style={{ fontSize: 11, color: theme.color.textMuted }}>(stub — logs action)</span>
-              </span>
-            }
+            label="Disable the user account"
             checked={form.disable_account}
             onChange={(e) => set("disable_account", e.target.checked)}
           />
           <Checkbox
-            label={
-              <span>
-                Send Slack notification{" "}
-                <span style={{ fontSize: 11, color: theme.color.textMuted }}>(stub — logs action)</span>
-              </span>
-            }
+            label="Send a Slack notification"
             checked={form.slack_notify}
             onChange={(e) => set("slack_notify", e.target.checked)}
           />
         </div>
-      </div>
+        <p className="mt-3 mb-0 text-body-2-regular text-text-tertiary">
+          Blocking, disabling and Slack are recorded in the log for now; they are not carried out yet.
+        </p>
+      </fieldset>
 
-      <div style={{ marginBottom: theme.space[5] }}>
+      <div className="mb-5">
         <Checkbox label="Enabled" checked={form.enabled} onChange={(e) => set("enabled", e.target.checked)} />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: theme.space[3] }}>
+      <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
