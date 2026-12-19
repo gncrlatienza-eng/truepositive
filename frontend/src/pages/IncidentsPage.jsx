@@ -1,30 +1,76 @@
 import { useCallback, useEffect, useState } from "react";
-import { theme } from "../styles/theme";
+import { Filter } from "lucide-react";
 import { listIncidents, updateIncident, exportIncidentsCsv } from "../api/incidents";
 import { SetupLockOverlay } from "../components/common/SetupLockOverlay";
-import { Card } from "../components/common/Card";
-import { Button } from "../components/common/Button";
-import { FieldLabel, Select, TextInput } from "../components/common/Input";
-import { Badge } from "../components/common/Badge";
-import { Table } from "../components/common/Table";
 import IncidentDetailModal from "../components/incidents/IncidentDetailModal";
+import { CLOSED_STATUSES, STATUS_CHIP, STATUS_LABEL, riskBand } from "../components/incidents/incidentMeta";
 import { formatTimestamp } from "../utils/format";
 import { useToast } from "../components/common/Toast";
 import { useAuth } from "../context/AuthContext";
+import { useIsPhone } from "../hooks/useIsPhone";
+import { cx } from "@/utils/cx";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Chip } from "@/components/base/badges/chip";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from "@/components/base/table/table";
 
 const PAGE_SIZE = 20;
 const REFRESH_INTERVAL_MS = 30_000;
+const STATUS_TABS = ["all", "open", "investigating", "resolved", "false_positive"];
 
-const STATUS_COLORS = {
-  open: theme.color.textMuted,
-  investigating: theme.color.severity.high,
-  resolved: theme.color.severity.ok,
-  false_positive: theme.color.textFaint,
+// Presses on controls inside a clickable row must not open the row.
+const stopRowPress = {
+  onPointerDown: (e) => e.stopPropagation(),
+  onPointerUp: (e) => e.stopPropagation(),
+  onMouseDown: (e) => e.stopPropagation(),
+  onClick: (e) => e.stopPropagation(),
+  onKeyDown: (e) => e.stopPropagation(),
 };
+
+function StatusTabs({ value, onChange }) {
+  return (
+    <SegmentedControl
+      aria-label="Status"
+      selectedKeys={[value || "all"]}
+      onSelectionChange={(keys) => {
+        const next = [...keys][0];
+        if (next) onChange(next === "all" ? "" : next);
+      }}
+    >
+      {STATUS_TABS.map((s) => (
+        <SegmentedControlItem key={s} id={s}>
+          {s === "all" ? "All" : STATUS_LABEL[s]}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
+  );
+}
+
+function RiskChip({ score }) {
+  const band = riskBand(score);
+  return (
+    <Chip variant="bold" color={band.chip}>
+      {score} · {band.label}
+    </Chip>
+  );
+}
+
+function slaLabel(i) {
+  if (CLOSED_STATUSES.has(i.status)) return null;
+  return i.sla_breached ? (
+    <span className="text-body-2-medium text-status-rose-text">SLA breached</span>
+  ) : (
+    <span className="text-body-2-regular text-text-tertiary">Within SLA</span>
+  );
+}
 
 export default function IncidentsPage() {
   const showToast = useToast();
   const { user } = useAuth();
+  const isPhone = useIsPhone();
   const [incidents, setIncidents] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -32,9 +78,12 @@ export default function IncidentsPage() {
   const [status, setStatus] = useState("");
   const [mineOnly, setMineOnly] = useState(false);
   const [slaBreachedOnly, setSlaBreachedOnly] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState(null); // detail modal
-  const [selectedIds, setSelectedIds] = useState(new Set()); // bulk select
+  const [selected, setSelected] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(new Set()); // bulk select, current page only
+  // Touch targets: 32px on phones, 24px compact on desktop.
+  const actionSize = isPhone ? "small" : "xs";
 
   const refresh = useCallback(
     (silent = false) => {
@@ -45,9 +94,8 @@ export default function IncidentsPage() {
       if (mineOnly && user) params.assignee_id = user.id;
       return listIncidents(params)
         .then((data) => {
-          // Client-side SLA breach filter since the backend doesn't expose it
-          // as a query param yet (same pattern as mineOnly — API adds params
-          // incrementally when needed).
+          // Client-side SLA breach filter: the backend doesn't expose it as a
+          // query param yet (same pattern as mineOnly).
           const items = slaBreachedOnly ? data.items.filter((i) => i.sla_breached) : data.items;
           setIncidents(items);
           setTotal(slaBreachedOnly ? items.length : data.total);
@@ -80,13 +128,20 @@ export default function IncidentsPage() {
     }
   }
 
-  function toggleSelected(id) {
+  function toggleSelected(id, on) {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (on) next.add(id);
+      else next.delete(id);
       return next;
     });
+  }
+
+  function setFilter(setter) {
+    return (value) => {
+      setter(value);
+      setPage(0);
+    };
   }
 
   async function handleExport() {
@@ -100,263 +155,205 @@ export default function IncidentsPage() {
     }
   }
 
-  const columns = [
-    {
-      key: "select",
-      label: "",
-      render: (r) => (
-        <input
-          type="checkbox"
-          checked={selectedIds.has(r.id)}
-          onClick={(e) => e.stopPropagation()}
-          onChange={() => toggleSelected(r.id)}
-        />
-      ),
-    },
-    {
-      key: "created_at",
-      label: "Created",
-      sortable: true,
-      sortValue: (r) => r.created_at,
-      render: (r) => formatTimestamp(r.created_at),
-    },
-    {
-      key: "status",
-      label: "Status",
-      sortable: true,
-      render: (r) => <Badge color={STATUS_COLORS[r.status]}>{r.status}</Badge>,
-    },
-    {
-      key: "risk_score",
-      label: "Risk",
-      sortable: true,
-      sortValue: (r) => r.risk_score,
-      render: (r) => (
-        <span
-          style={{
-            fontWeight: 600,
-            color:
-              r.risk_score >= 75
-                ? theme.color.severity.critical
-                : r.risk_score >= 50
-                  ? theme.color.severity.high
-                  : theme.color.textMuted,
-          }}
-        >
-          {r.risk_score}
-        </span>
-      ),
-    },
-    { key: "title", label: "Title" },
-    {
-      key: "alerts",
-      label: "Alerts",
-      render: (r) => (
-        <Badge color={r.alert_count > 0 ? theme.color.accent : theme.color.textMuted}>{r.alert_count}</Badge>
-      ),
-    },
-    {
-      key: "sla",
-      label: "SLA",
-      render: (r) =>
-        r.status === "resolved" || r.status === "false_positive" ? null : r.sla_breached ? (
-          <span style={{ color: theme.color.severity.critical, fontSize: 12, fontWeight: 600 }}>⚠ Breached</span>
-        ) : (
-          <span style={{ color: theme.color.severity.ok, fontSize: 12 }}>OK</span>
-        ),
-    },
-  ];
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const allSelected = incidents.length > 0 && incidents.every((i) => selectedIds.has(i.id));
+
+  const filterControls = (
+    <>
+      <StatusTabs value={status} onChange={setFilter(setStatus)} />
+      <Checkbox isSelected={mineOnly} onChange={setFilter(setMineOnly)}>
+        Assigned to me
+      </Checkbox>
+      <Checkbox isSelected={slaBreachedOnly} onChange={setFilter(setSlaBreachedOnly)}>
+        SLA breached
+      </Checkbox>
+    </>
+  );
 
   return (
     <SetupLockOverlay variant="compact">
       {({ agentOfflineOnly }) => (
-        <div
-          style={{
-            flex: 1,
-            minHeight: 0,
-            display: "flex",
-            flexDirection: "column",
-            padding: theme.space[7],
-            boxSizing: "border-box",
-          }}
-        >
-          <div
-            style={{
-              flex: 1,
-              minHeight: 0,
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            {/* Page header */}
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-end",
-                marginBottom: theme.space[6],
-                flexShrink: 0,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontSize: 14,
-                    fontWeight: 600,
-                    color: theme.color.textMuted,
-                    letterSpacing: "0.07em",
-                    textTransform: "uppercase",
-                    marginBottom: 9,
-                  }}
-                >
-                  Incidents
-                </div>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-                  <h1 style={{ fontSize: 34, letterSpacing: "-0.025em", margin: 0 }}>Active incidents</h1>
-                  {!loading && (
-                    <Badge color={theme.color.accent}>
-                      {total.toLocaleString()} {total === 1 ? "incident" : "incidents"}
-                    </Badge>
-                  )}
-                </div>
-              </div>
-              <Button variant="secondary" onClick={handleExport}>
-                Export CSV
-              </Button>
-            </div>
-
-            <Card
-              className={agentOfflineOnly ? "tp-agent-offline" : ""}
-              style={{
-                flex: 1,
-                minHeight: 0,
-                display: "flex",
-                flexDirection: "column",
-                opacity: agentOfflineOnly ? 0.55 : 1,
-                filter: agentOfflineOnly ? "grayscale(65%)" : "none",
-                transition: "opacity 200ms ease-out, filter 200ms ease-out",
-              }}
-              bodyStyle={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}
-            >
-              {/* Filter bar */}
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "flex-end",
-                  gap: theme.space[4],
-                  padding: theme.space[4],
-                  borderBottom: `1px solid ${theme.color.border}`,
-                  flexShrink: 0,
-                }}
-              >
-                <div style={{ flex: "2 1 200px", minWidth: 180 }}>
-                  <FieldLabel label="Search">
-                    <TextInput
-                      placeholder="Search incident title…"
-                      value={q}
-                      onChange={(e) => {
-                        setQ(e.target.value);
-                        setPage(0);
-                      }}
-                    />
-                  </FieldLabel>
-                </div>
-                <div style={{ flex: "1 1 140px", minWidth: 140 }}>
-                  <FieldLabel label="Status">
-                    <Select
-                      value={status}
-                      onChange={(e) => {
-                        setStatus(e.target.value);
-                        setPage(0);
-                      }}
-                    >
-                      <option value="">All</option>
-                      <option value="open">Open</option>
-                      <option value="investigating">Investigating</option>
-                      <option value="resolved">Resolved</option>
-                      <option value="false_positive">False positive</option>
-                    </Select>
-                  </FieldLabel>
-                </div>
-                <div style={{ paddingBottom: 9, display: "flex", flexDirection: "column", gap: 6 }}>
-                  <label
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      fontSize: 13,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={mineOnly}
-                      onChange={(e) => {
-                        setMineOnly(e.target.checked);
-                        setPage(0);
-                      }}
-                    />
-                    Assigned to me
-                  </label>
-                  <label
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      fontSize: 13,
-                      cursor: "pointer",
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={slaBreachedOnly}
-                      onChange={(e) => {
-                        setSlaBreachedOnly(e.target.checked);
-                        setPage(0);
-                      }}
-                    />
-                    SLA breached
-                  </label>
-                </div>
-              </div>
-
-              {/* Bulk action bar */}
-              {selectedIds.size > 0 && (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: theme.space[3],
-                    padding: theme.space[3],
-                    margin: theme.space[4],
-                    marginBottom: 0,
-                    background: "rgba(8, 144, 177, 0.08)",
-                    border: `1px solid ${theme.color.accent}`,
-                    borderRadius: theme.radius.md,
-                    flexShrink: 0,
-                  }}
-                >
-                  <span style={{ fontSize: 13 }}>{selectedIds.size} selected</span>
-                  <Button size="sm" variant="secondary" onClick={bulkResolve}>
-                    Resolve
-                  </Button>
-                </div>
-              )}
-
+        <div className="bui-scope flex min-h-0 flex-1 flex-col overflow-hidden">
+          <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-separator-border px-4 pt-6 pb-5 sm:px-6">
+            <div className="min-w-0">
+              <h1 className="text-title-1-semibold text-text-primary">Incidents</h1>
               {!loading && (
-                <Table
-                  columns={columns}
-                  rows={incidents}
-                  rowKey={(row) => row.id}
-                  emptyMessage="No incidents match these filters."
-                  onRowClick={setSelected}
-                  page={page}
-                  pageCount={Math.max(1, Math.ceil(total / PAGE_SIZE))}
-                  onPageChange={setPage}
-                />
+                <p className="mt-1 text-body-regular text-text-secondary">
+                  {total.toLocaleString()} {total === 1 ? "incident" : "incidents"}
+                </p>
               )}
-            </Card>
+            </div>
+            <Button variant="secondary" size="small" onClick={handleExport}>
+              Export CSV
+            </Button>
+          </header>
+
+          {/* While the agent is offline the data is stale; it loses its colour
+              (grayscale only, so text keeps its contrast). */}
+          <div
+            className={cx(
+              "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-5 pb-8 transition-[filter] duration-200 sm:px-6",
+              agentOfflineOnly && "grayscale-[65%]",
+            )}
+          >
+            <div className="flex flex-wrap items-center gap-3">
+              <SearchField
+                className="min-w-[200px] flex-1 sm:max-w-sm"
+                placeholder="Search incidents"
+                aria-label="Search incidents"
+                value={q}
+                onChange={setFilter(setQ)}
+              />
+              {isPhone ? (
+                <Button
+                  variant="secondary"
+                  size="small"
+                  leadingIcon={Filter}
+                  aria-expanded={showFilters}
+                  onClick={() => setShowFilters((v) => !v)}
+                >
+                  Filters
+                </Button>
+              ) : (
+                filterControls
+              )}
+            </div>
+            {isPhone && showFilters && (
+              <div className="flex flex-col items-start gap-3 overflow-x-auto">{filterControls}</div>
+            )}
+
+            {selectedIds.size > 0 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default px-4 py-2.5">
+                <span className="text-body-medium text-text-primary">{selectedIds.size} selected</span>
+                <Button variant="secondary" size={actionSize} onClick={bulkResolve}>
+                  Resolve
+                </Button>
+              </div>
+            )}
+
+            <section className="min-w-0 rounded-2xl border border-border-table bg-background-secondary-default">
+              {loading ? (
+                <div className="flex flex-col gap-3 p-5">
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                  <Skeleton className="h-10 w-full rounded-lg" />
+                </div>
+              ) : incidents.length === 0 ? (
+                <p className="py-10 text-center text-body-regular text-text-tertiary">
+                  No incidents match these filters.
+                </p>
+              ) : isPhone ? (
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {incidents.map((i) => (
+                    <li key={i.id} className="border-b border-border-table last:border-b-0">
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelected(i)}
+                        onKeyDown={(e) => e.key === "Enter" && setSelected(i)}
+                        className="flex cursor-pointer flex-col gap-2 px-4 py-3 outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                      >
+                        <div className="flex items-center gap-2">
+                          <RiskChip score={i.risk_score} />
+                          <Chip variant="bold" color={STATUS_CHIP[i.status] ?? "neutral"}>
+                            {STATUS_LABEL[i.status] ?? i.status}
+                          </Chip>
+                        </div>
+                        <span className="text-body-medium text-text-primary">{i.title}</span>
+                        <span className="text-body-2-regular text-text-tertiary">
+                          {formatTimestamp(i.created_at)} · {i.alert_count} {i.alert_count === 1 ? "alert" : "alerts"}
+                        </span>
+                        {slaLabel(i)}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Table
+                  aria-label="Incidents"
+                  size="sm"
+                  className="tp-quiet-table"
+                  onRowAction={(key) => setSelected(incidents.find((i) => i.id === key) ?? null)}
+                >
+                  <TableHeader>
+                    <TableColumn id="select">
+                      <span onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          slot={null}
+                          aria-label="Select all incidents on this page"
+                          isSelected={allSelected}
+                          onChange={(on) => setSelectedIds(on ? new Set(incidents.map((i) => i.id)) : new Set())}
+                        />
+                      </span>
+                    </TableColumn>
+                    <TableColumn id="risk">Risk</TableColumn>
+                    <TableColumn id="title" isRowHeader>
+                      Incident
+                    </TableColumn>
+                    <TableColumn id="status">Status</TableColumn>
+                    <TableColumn id="sla">SLA</TableColumn>
+                  </TableHeader>
+                  <TableBody items={incidents}>
+                    {(i) => (
+                      <TableRow id={i.id} className="cursor-pointer hover:bg-background-secondary-hover">
+                        <TableCell>
+                          <span {...stopRowPress}>
+                            <Checkbox
+                              slot={null}
+                              aria-label={`Select ${i.title}`}
+                              isSelected={selectedIds.has(i.id)}
+                              onChange={(on) => toggleSelected(i.id, on)}
+                            />
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <RiskChip score={i.risk_score} />
+                        </TableCell>
+                        <TableCell>
+                          <span className="block max-w-[560px] truncate font-medium text-text-primary" title={i.title}>
+                            {i.title}
+                          </span>
+                          <span className="block truncate text-text-tertiary">
+                            {formatTimestamp(i.created_at)} · {i.alert_count} {i.alert_count === 1 ? "alert" : "alerts"}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Chip variant="bold" color={STATUS_CHIP[i.status] ?? "neutral"}>
+                            {STATUS_LABEL[i.status] ?? i.status}
+                          </Chip>
+                        </TableCell>
+                        <TableCell>{slaLabel(i)}</TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              )}
+              {!loading && pageCount > 1 && (
+                <footer className="flex items-center justify-between gap-3 border-t border-border-table px-4 py-3">
+                  <span className="text-body-2-regular text-text-tertiary">
+                    Page {page + 1} of {pageCount}
+                  </span>
+                  <span className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      size={actionSize}
+                      disabled={page === 0}
+                      onClick={() => setPage(page - 1)}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size={actionSize}
+                      disabled={page + 1 >= pageCount}
+                      onClick={() => setPage(page + 1)}
+                    >
+                      Next
+                    </Button>
+                  </span>
+                </footer>
+              )}
+            </section>
           </div>
 
           <IncidentDetailModal
