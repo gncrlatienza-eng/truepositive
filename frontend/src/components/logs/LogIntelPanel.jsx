@@ -1,104 +1,69 @@
 import { useEffect, useMemo, useState } from "react";
-import { Ban, CircleCheck, ShieldAlert, ShieldCheck, ShieldQuestion } from "lucide-react";
-import { theme } from "../../styles/theme";
-import { Badge } from "../common/Badge";
-import { Button } from "../common/Button";
+import { ShieldQuestion } from "lucide-react";
 import { CopyButton } from "../common/CopyButton";
 import { extractIndicators } from "../../utils/iocExtract";
 import { lookupIoc } from "../../api/intel";
 import { createWhitelistEntry } from "../../api/whitelist";
 import { formatTimestamp } from "../../utils/format";
+import { riskBand } from "../incidents/incidentMeta";
 import { useToast } from "../common/Toast";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+
+// Threat-intel enrichment for the indicators (IPs, domains, hashes) found in
+// a log message: each is looked up against the curated feed and this org's
+// own logs, and can be blocked or allowed from here.
 
 const TYPE_LABEL = { ip: "IP", domain: "Domain", hash: "Hash" };
 
-function scoreBand(score) {
-  if (score == null) return { label: "Unknown", color: theme.color.textFaint };
-  if (score < 25) return { label: "Low", color: theme.color.severity.ok };
-  if (score < 50) return { label: "Medium", color: theme.color.severity.medium };
-  if (score < 75) return { label: "Elevated", color: theme.color.severity.high };
-  return { label: "High risk", color: theme.color.severity.critical };
-}
-
-function IndicatorSkeleton({ type, value, delayMs }) {
+function IndicatorSkeleton({ type, value }) {
   return (
-    <div
-      className="tp-intel-card-in"
-      style={{
-        animationDelay: `${delayMs}ms`,
-        padding: theme.space[3],
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.sm,
-        background: theme.color.background,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-        <Badge color={theme.color.textMuted}>{TYPE_LABEL[type]}</Badge>
-        <span style={{ fontFamily: theme.font.mono, fontSize: 13 }}>{value}</span>
+    <li className="flex flex-col gap-2 rounded-xl border border-border-table bg-background-primary-default p-3">
+      <div className="flex items-center gap-2">
+        <Chip variant="bold" color="neutral">
+          {TYPE_LABEL[type]}
+        </Chip>
+        <span className="font-mono text-body-2-regular text-text-primary">{value}</span>
       </div>
-      <div className="tp-intel-skeleton" style={{ height: 10, width: "70%", marginBottom: 6 }} />
-      <div className="tp-intel-skeleton" style={{ height: 10, width: "40%" }} />
-    </div>
+      <Skeleton className="h-3 w-2/3 rounded" />
+      <Skeleton className="h-3 w-2/5 rounded" />
+    </li>
   );
 }
 
-function IndicatorResult({ type, value, data, delayMs, onWhitelist, whitelisting }) {
-  const band = scoreBand(data.score);
+function IndicatorResult({ type, value, data, onWhitelist, whitelisting }) {
   const found = data.found_in_feed;
-  const Icon = found ? ShieldAlert : data.log_count > 0 ? ShieldQuestion : ShieldCheck;
+  const band = found ? riskBand(data.score) : null;
+  const status = data.whitelist_status;
 
   return (
-    <div
-      className="tp-intel-card-in"
-      style={{
-        animationDelay: `${delayMs}ms`,
-        padding: theme.space[3],
-        border: `1px solid ${found ? band.color + "55" : theme.color.border}`,
-        borderRadius: theme.radius.sm,
-        background: theme.color.background,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-        <Icon size={14} color={found ? band.color : theme.color.textFaint} />
-        <Badge color={theme.color.textMuted}>{TYPE_LABEL[type]}</Badge>
-        <span style={{ fontFamily: theme.font.mono, fontSize: 13, flex: 1, minWidth: 0, wordBreak: "break-all" }}>
-          {value}
-        </span>
+    <li className="flex flex-col gap-2 rounded-xl border border-border-table bg-background-primary-default p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip variant="bold" color="neutral">
+          {TYPE_LABEL[type]}
+        </Chip>
+        <span className="min-w-0 flex-1 font-mono text-body-2-regular break-all text-text-primary">{value}</span>
         <CopyButton value={value} />
         {found ? (
-          <Badge color={band.color}>
-            {band.label} · {data.score}
-          </Badge>
+          <Chip variant="bold" color={band.chip}>
+            Risk {data.score} · {band.label}
+          </Chip>
         ) : (
-          <Badge color={theme.color.textFaint}>Not in feed</Badge>
+          <Chip variant="bold" color="neutral">
+            Not in feed
+          </Chip>
         )}
       </div>
 
-      {found && (
-        <div style={{ fontSize: 12, color: theme.color.textMuted, marginBottom: 6 }}>
-          {data.category && <span style={{ textTransform: "capitalize" }}>{data.category.replace(/_/g, " ")}</span>}
-          {data.description && <span> — {data.description}</span>}
-        </div>
+      {found && (data.category || data.description) && (
+        <p className="m-0 text-body-2-regular text-text-secondary">
+          {data.category && <span className="capitalize">{data.category.replace(/_/g, " ")}</span>}
+          {data.description && <span>{data.category ? ` — ${data.description}` : data.description}</span>}
+        </p>
       )}
 
-      {data.whitelist_status ? (
-        <Badge color={data.whitelist_status === "block" ? theme.color.danger.text : theme.color.safe.text}>
-          {data.whitelist_status === "block" ? "Blocked in whitelist" : "Allowed in whitelist"}
-        </Badge>
-      ) : (
-        onWhitelist && (
-          <div style={{ display: "flex", gap: 6 }}>
-            <Button size="sm" variant="danger" disabled={whitelisting} onClick={() => onWhitelist("block")}>
-              <Ban size={12} /> Block
-            </Button>
-            <Button size="sm" variant="safe" disabled={whitelisting} onClick={() => onWhitelist("allow")}>
-              <CircleCheck size={12} /> Allow
-            </Button>
-          </div>
-        )
-      )}
-
-      <div style={{ fontSize: 12, color: theme.color.textFaint, marginTop: 6 }}>
+      <p className="m-0 text-body-2-regular text-text-tertiary">
         {data.log_count > 0 ? (
           <>
             Seen {data.log_count} {data.log_count === 1 ? "time" : "times"} in your logs
@@ -108,33 +73,32 @@ function IndicatorResult({ type, value, data, delayMs, onWhitelist, whitelisting
         ) : (
           "Not seen elsewhere in your logs"
         )}
-      </div>
+        {data.related_alerts?.length > 0 &&
+          ` · ${data.related_alerts.length} related ${data.related_alerts.length === 1 ? "alert" : "alerts"}`}
+        {data.related_incidents?.length > 0 &&
+          ` · ${data.related_incidents.length} related ${data.related_incidents.length === 1 ? "incident" : "incidents"}`}
+      </p>
 
-      {(data.related_alerts?.length > 0 || data.related_incidents?.length > 0) && (
-        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-          {data.related_alerts?.length > 0 && (
-            <Badge color={theme.color.accent}>
-              {data.related_alerts.length} related {data.related_alerts.length === 1 ? "alert" : "alerts"}
-            </Badge>
-          )}
-          {data.related_incidents?.length > 0 && (
-            <Badge color={theme.color.accent}>
-              {data.related_incidents.length} related {data.related_incidents.length === 1 ? "incident" : "incidents"}
-            </Badge>
-          )}
-        </div>
+      {status ? (
+        <Chip variant="bold" color={status === "block" ? "rose" : "lime"} className="self-start">
+          {status === "block" ? "Blocked" : "Allowed"}
+        </Chip>
+      ) : (
+        onWhitelist && (
+          <div className="flex gap-2">
+            <Button variant="danger" size="small" disabled={whitelisting} onClick={() => onWhitelist("block")}>
+              Block
+            </Button>
+            <Button variant="secondary" size="small" disabled={whitelisting} onClick={() => onWhitelist("allow")}>
+              Allow
+            </Button>
+          </div>
+        )
       )}
-    </div>
+    </li>
   );
 }
 
-// Real enrichment, not the old placeholder — extracts any IP/domain/hash-
-// shaped token out of the log's own message (the agent doesn't ship
-// structured EventData yet, so free text is all there is to scan — see
-// utils/iocExtract.js) and looks each one up against the same curated feed
-// + this org's own log/alert/incident history that IntelPage's manual
-// search uses (GET /intel/lookup). Each card resolves independently as its
-// own request lands, rather than waiting on the slowest one.
 export function LogIntelPanel({ open, text }) {
   const indicators = useMemo(() => extractIndicators(text), [text]);
   const [results, setResults] = useState({});
@@ -180,26 +144,26 @@ export function LogIntelPanel({ open, text }) {
 
   if (indicators.length === 0) {
     return (
-      <div style={{ fontSize: 13, color: theme.color.textFaint, display: "flex", alignItems: "center", gap: 8 }}>
-        <ShieldQuestion size={14} />
-        No IP, domain, or file-hash values found in this log to check.
-      </div>
+      <p className="m-0 flex items-center gap-2 text-body-regular text-text-secondary">
+        <ShieldQuestion size={16} strokeWidth={1.6} aria-hidden="true" />
+        No IP, domain or file-hash values found in this log to check.
+      </p>
     );
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
-      {indicators.map((ind, i) => {
+    <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {indicators.map((ind) => {
         const key = `${ind.type}:${ind.value}`;
         const result = results[key];
         if (!result || result.status === "loading") {
-          return <IndicatorSkeleton key={key} type={ind.type} value={ind.value} delayMs={i * 60} />;
+          return <IndicatorSkeleton key={key} type={ind.type} value={ind.value} />;
         }
         if (result.status === "error") {
           return (
-            <div key={key} style={{ fontSize: 12, color: theme.color.textFaint }}>
+            <li key={key} className="text-body-2-regular text-text-tertiary">
               Could not look up {ind.value}.
-            </div>
+            </li>
           );
         }
         return (
@@ -208,12 +172,11 @@ export function LogIntelPanel({ open, text }) {
             type={ind.type}
             value={ind.value}
             data={result.data}
-            delayMs={i * 60}
             whitelisting={whitelisting === key}
             onWhitelist={(kind) => handleWhitelist(key, ind.type, ind.value, kind)}
           />
         );
       })}
-    </div>
+    </ul>
   );
 }

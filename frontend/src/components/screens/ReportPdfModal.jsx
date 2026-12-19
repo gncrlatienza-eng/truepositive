@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
 import Modal from "../common/Modal";
 import { Button } from "../common/Button";
+import { Spinner } from "@/components/base/spinner/spinner";
 import { exportReportPdf } from "../../api/reports";
 import { useToast } from "../common/Toast";
 
@@ -72,27 +72,15 @@ export default function ReportPdfModal({ open, onClose, reportId, filename }) {
         </>
       }
     >
-      <div
-        style={{
-          height: "72vh",
-          background: "#ffffff",
-          borderRadius: theme.radius.md,
-          overflow: "hidden",
-          display: "flex",
-          alignItems: loading ? "center" : "stretch",
-          justifyContent: loading ? "center" : "stretch",
-        }}
-      >
-        {loading && <div style={{ padding: 40, textAlign: "center", color: "#333" }}>Loading preview…</div>}
+      <div className="flex h-[72vh] overflow-hidden rounded-xl bg-white">
+        {loading && (
+          <div className="flex flex-1 items-center justify-center gap-3 text-body-regular text-neutral-700">
+            <Spinner size="sm" aria-label="Loading preview" />
+            Loading preview…
+          </div>
+        )}
         {!loading && blobUrl && (
-          <iframe
-            id="tp-report-pdf-frame"
-            src={blobUrl}
-            title="Report PDF preview"
-            width="100%"
-            height="100%"
-            style={{ border: "none" }}
-          />
+          <iframe id="tp-report-pdf-frame" src={blobUrl} title="Report PDF preview" className="size-full border-0" />
         )}
       </div>
     </Modal>

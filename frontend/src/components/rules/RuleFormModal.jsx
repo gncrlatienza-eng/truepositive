@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
 import { createRule, updateRule } from "../../api/alerts";
 import { Button } from "../common/Button";
 import { Checkbox, FieldLabel, Select, TextInput } from "../common/Input";
@@ -83,7 +82,9 @@ export default function RuleFormModal({ open, onClose, onSaved, rule, initialVal
   return (
     <Modal open={open} onClose={onClose} title={rule ? "Edit rule" : "New rule"} width={520}>
       {error && (
-        <div style={{ color: theme.color.severity.critical, fontSize: 13, marginBottom: theme.space[4] }}>{error}</div>
+        <div role="alert" className="mb-4 text-body-regular text-status-rose-text">
+          {error}
+        </div>
       )}
 
       <FieldLabel label="Name">
@@ -123,11 +124,11 @@ export default function RuleFormModal({ open, onClose, onSaved, rule, initialVal
           placeholder="T1078 — Valid Accounts"
         />
       </FieldLabel>
-      <div style={{ marginBottom: theme.space[5] }}>
+      <div className="mb-5">
         <Checkbox label="Enabled" checked={form.enabled} onChange={(e) => set("enabled", e.target.checked)} />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: theme.space[3] }}>
+      <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>

@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { theme } from "../../styles/theme";
 
-// Small icon-only copy-to-clipboard control — pasting a log line, a raw
-// payload, or an indicator value into a ticket/search bar is routine
-// analyst work that had no affordance anywhere in the log modal before this.
+// Small icon button that copies a value to the clipboard (a log line, a raw
+// payload, an indicator) and confirms with a check.
 export function CopyButton({ value, label = "Copy" }) {
   const [copied, setCopied] = useState(false);
 
@@ -15,8 +13,8 @@ export function CopyButton({ value, label = "Copy" }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {
-      // Clipboard API can be unavailable (insecure context, permission
-      // denied) — silently no-op rather than throwing in the UI.
+      // The Clipboard API can be unavailable (insecure context, permission
+      // denied): do nothing rather than throw in the UI.
     }
   }
 
@@ -24,27 +22,14 @@ export function CopyButton({ value, label = "Copy" }) {
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={label}
+      aria-label={copied ? "Copied" : label}
       title={label}
-      className="tp-copy-btn"
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 4,
-        background: "none",
-        border: "none",
-        padding: 2,
-        cursor: "pointer",
-        color: copied ? theme.color.severity.ok : theme.color.textFaint,
-        fontSize: 11,
-      }}
+      className="bui-scope inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-secondary outline-none hover:bg-background-secondary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
     >
       {copied ? (
-        <span key="copied" className="tp-copied-badge" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-          <Check size={13} /> Copied
-        </span>
+        <Check size={16} strokeWidth={1.8} className="text-status-lime-text" aria-hidden="true" />
       ) : (
-        <Copy size={13} />
+        <Copy size={16} strokeWidth={1.6} aria-hidden="true" />
       )}
     </button>
   );
