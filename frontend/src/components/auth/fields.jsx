@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { theme } from "../../styles/theme";
+import { Button as BoardButton } from "@/components/base/buttons/button";
+import { cx } from "@/utils/cx";
 
 export function Field({ label, hint, error, children }) {
   return (
@@ -32,19 +34,49 @@ export function Select({ children, className = "", style, ...props }) {
   );
 }
 
+// Callers used to restyle these with inline padding/colour; BoardUI's Button
+// owns the look now, so only layout keys (width, margins, alignment) pass
+// through. A caller that asked for compact padding gets the small size, a
+// red label gets the danger text colour, and anything else is full width,
+// as before.
+const LAYOUT_KEYS = [
+  "width",
+  "flex",
+  "alignSelf",
+  "justifySelf",
+  "margin",
+  "marginTop",
+  "marginBottom",
+  "marginLeft",
+  "marginRight",
+];
+
+function buttonProps(style = {}) {
+  const layout = Object.fromEntries(Object.entries(style).filter(([k]) => LAYOUT_KEYS.includes(k)));
+  const compact = "padding" in style || (typeof style.fontSize === "number" && style.fontSize <= 13);
+  const danger = style.color === theme.color.severity.critical;
+  return {
+    size: compact ? "small" : "medium",
+    style: layout,
+    className: cx("bui-scope", layout.width === undefined && "w-full", danger && "text-status-rose-text"),
+  };
+}
+
 export function PrimaryButton({ children, className = "", style, ...props }) {
+  const b = buttonProps(style);
   return (
-    <button {...props} className={`tp-btn tp-btn-primary ${className}`.trim()} style={style}>
+    <BoardButton variant="primary" {...props} size={b.size} style={b.style} className={cx(b.className, className)}>
       {children}
-    </button>
+    </BoardButton>
   );
 }
 
 export function OutlineButton({ children, className = "", style, ...props }) {
+  const b = buttonProps(style);
   return (
-    <button {...props} className={`tp-btn tp-btn-outline ${className}`.trim()} style={style}>
+    <BoardButton variant="secondary" {...props} size={b.size} style={b.style} className={cx(b.className, className)}>
       {children}
-    </button>
+    </BoardButton>
   );
 }
 

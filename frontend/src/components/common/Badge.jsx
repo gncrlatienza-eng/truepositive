@@ -1,23 +1,34 @@
 import { theme } from "../../styles/theme";
+import { Chip } from "@/components/base/badges/chip";
+import { SEVERITY_CHIP } from "../overview/OverviewCard";
 import { severityLabel } from "../../utils/severity";
 
-// theme.severity only has 4 tones (critical/high/medium/ok) — matches the
-// backend's Severity enum exactly, no "low"/"info" tone to invent (only the
-// display text is remapped — see utils/severity.js).
+// The app's older Badge API (a theme colour), now drawn by BoardUI's Chip.
+// The theme colour picks the chip's colour; anything else is neutral. New
+// code uses Chip directly.
+const CHIP_FOR_COLOR = new Map([
+  [theme.color.severity.critical, "rose"],
+  [theme.color.severity.high, "orange"],
+  [theme.color.severity.medium, "yellow"],
+  [theme.color.severity.ok, "lime"],
+  [theme.color.accent, "cyan"],
+  [theme.color.danger?.text, "rose"],
+  [theme.color.safe?.text, "lime"],
+]);
+
 export function SeverityBadge({ severity, className = "", style }) {
-  const color = theme.color.severity[severity] || theme.color.textMuted;
   return (
-    <Badge color={color} className={className} style={style}>
+    <Chip variant="bold" color={SEVERITY_CHIP[severity] ?? "neutral"} className={className} style={style}>
       {severityLabel(severity)}
-    </Badge>
+    </Chip>
   );
 }
 
-// Generic status badge — background is a low-opacity tint of `color`, text is `color`.
+// Generic status badge.
 export function Badge({ color = theme.color.textMuted, children, className = "", style }) {
   return (
-    <span className={`tp-badge ${className}`.trim()} style={{ background: `${color}26`, color, ...style }}>
+    <Chip variant="bold" color={CHIP_FOR_COLOR.get(color) ?? "neutral"} className={className} style={style}>
       {children}
-    </span>
+    </Chip>
   );
 }
