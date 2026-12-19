@@ -3,24 +3,24 @@
 // users and addresses are made up (203.0.113.0/24 is a documentation range).
 
 export const BENIGN_EVENTS = [
-  { host: "WIN-SOC-01", id: 4624, text: "An account was successfully logged on", detail: "user=jdoe LogonType=2" },
+  { host: "WIN-SOC-01", id: 4624, text: "Account logged on", detail: "user=jdoe LogonType=2" },
   { host: "WIN-SOC-01", id: 4634, text: "An account was logged off", detail: "user=jdoe" },
   {
     host: "FINANCE-LT-07",
     id: 5156,
-    text: "Windows Filtering Platform permitted a connection",
+    text: "Network connection allowed",
     detail: "chrome.exe 142.250.66.78:443",
   },
   { host: "FINANCE-LT-07", id: 3008, text: "DNS query completed", detail: "update.microsoft.com" },
-  { host: "LAB-PC-02", id: 4672, text: "Special privileges assigned to new logon", detail: "user=SYSTEM" },
+  { host: "LAB-PC-02", id: 4672, text: "Special privileges assigned", detail: "user=SYSTEM" },
   {
     host: "WIN-SOC-01",
     id: 4688,
     text: "A new process has been created",
     detail: "C:\\Windows\\System32\\svchost.exe",
   },
-  { host: "LAB-PC-02", id: 7036, text: "The Windows Update service entered the running state", detail: "" },
-  { host: "FINANCE-LT-07", id: 4798, text: "A user's local group membership was enumerated", detail: "user=mreyes" },
+  { host: "LAB-PC-02", id: 7036, text: "Windows Update service running", detail: "" },
+  { host: "FINANCE-LT-07", id: 4798, text: "Local group membership listed", detail: "user=mreyes" },
 ];
 
 export const DETECTIONS = [
@@ -54,7 +54,7 @@ export const DETECTIONS = [
     host: "WIN-SOC-01",
     event: {
       id: 4732,
-      text: "A member was added to a security-enabled local group",
+      text: "Member added to local group",
       detail: "member=svc_backup2 group=Administrators",
     },
     title: "New account added to Administrators",
@@ -68,7 +68,7 @@ export const DETECTIONS = [
     id: "remote-service",
     severity: "medium",
     host: "LAB-PC-02",
-    event: { id: 7045, text: "A service was installed in the system", detail: "ServiceName=PSEXESVC" },
+    event: { id: 7045, text: "Service installed", detail: "ServiceName=PSEXESVC" },
     title: "Remote admin tool installed as a service",
     summary:
       "PsExec's service was installed, which means someone ran commands on this PC from another machine. IT admins do this, and so do attackers moving between computers.",
