@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { theme } from "../../styles/theme";
-import { SeverityBadge } from "../common/Badge";
+import { Chip } from "@/components/base/badges/chip";
+import { OverviewCard, SEVERITY_CHIP } from "../overview/OverviewCard";
+import { severityLabel } from "../../utils/severity";
 
 function clock(ms) {
   // 24-hour, like the timestamps in a real event log.
@@ -54,30 +56,35 @@ function AlertCard({ detection, detectedAt }) {
   const now = useNow();
   const secs = Math.max(0, Math.round((now - detectedAt) / 1000));
   return (
-    <article className="lp-alert">
-      <div className="lp-alert-head">
-        <SeverityBadge severity={detection.severity} />
-        <h2 className="lp-alert-title">{detection.title}</h2>
-      </div>
-      <p className="lp-alert-meta">
-        {detection.host}, detected {secs < 2 ? "just now" : `${secs}s ago`}
-      </p>
-      <p className="lp-alert-summary">{detection.summary}</p>
-      <p className="lp-alert-next">
-        <span>What to do</span>
-        {detection.next}
-      </p>
-      <dl className="lp-alert-facts">
-        <div>
-          <dt>Rule</dt>
-          <dd>{detection.rule}</dd>
+    <div className="bui-scope lp-alert">
+      <OverviewCard
+        title={detection.title}
+        note={`${detection.host}, detected ${secs < 2 ? "just now" : `${secs}s ago`}`}
+        action={
+          <Chip variant="bold" color={SEVERITY_CHIP[detection.severity] ?? "neutral"}>
+            {severityLabel(detection.severity)}
+          </Chip>
+        }
+      >
+        <div className="flex flex-col gap-4 px-5 pb-5">
+          <p className="m-0 text-body-regular text-text-primary">{detection.summary}</p>
+          <div>
+            <p className="m-0 text-body-medium text-text-primary">What to do</p>
+            <p className="m-0 text-body-2-regular text-text-secondary">{detection.next}</p>
+          </div>
+          <dl className="m-0 grid grid-cols-2 gap-3 border-t border-border-table pt-4 text-body-2-regular max-sm:grid-cols-1">
+            <div>
+              <dt className="text-text-tertiary">Rule</dt>
+              <dd className="m-0 text-text-primary">{detection.rule}</dd>
+            </div>
+            <div>
+              <dt className="text-text-tertiary">MITRE ATT&amp;CK</dt>
+              <dd className="m-0 text-text-primary">{detection.mitre}</dd>
+            </div>
+          </dl>
         </div>
-        <div>
-          <dt>MITRE ATT&amp;CK</dt>
-          <dd>{detection.mitre}</dd>
-        </div>
-      </dl>
-    </article>
+      </OverviewCard>
+    </div>
   );
 }
 
