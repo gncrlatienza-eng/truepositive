@@ -150,7 +150,10 @@ function AgentOfflineBanner() {
       <span className="min-w-52 flex-1 text-body-2-regular text-text-secondary">
         You&rsquo;re looking at data from its last connection. Relaunch the agent on its host to resume live collection.
       </span>
-      <Link to="/settings" className="shrink-0 text-body-2-medium text-accent-400 no-underline hover:text-accent-300">
+      <Link
+        to="/settings"
+        className="inline-flex min-h-6 items-center max-sm:min-h-8 shrink-0 text-body-2-medium text-accent-400 no-underline hover:text-accent-300"
+      >
         Settings →
       </Link>
     </div>

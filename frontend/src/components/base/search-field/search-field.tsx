@@ -138,7 +138,9 @@ export function SearchField({
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={clear}
                 className={cx(
-                  "me-0.5 bg-background-tertiary-hover transition-[opacity,scale,color] duration-150 ease-out",
+                  "relative me-0.5 bg-background-tertiary-hover transition-[opacity,scale,color] duration-150 ease-out",
+                  // The visible button is 16px; this grows the pointer target to 24px (32px on phones).
+                  "after:absolute after:-inset-1 max-sm:after:-inset-2 after:content-['']",
                   isEmpty || isDisabled ? "pointer-events-none scale-50 opacity-0" : "scale-100 opacity-100",
                 )}
               />

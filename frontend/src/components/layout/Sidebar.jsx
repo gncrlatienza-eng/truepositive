@@ -52,11 +52,7 @@ function NavItem({ item, collapsed, touch, criticalCount, onNavigate }) {
             )}
           </span>
           {!collapsed && <span className="flex-1">{item.label}</span>}
-          {!collapsed && badge != null && (
-            <Counter className="text-white" style={{ background: theme.color.severity.critical }}>
-              {badge}
-            </Counter>
-          )}
+          {!collapsed && badge != null && <Counter className="bg-[#cf222e] text-white">{badge}</Counter>}
         </>
       )}
     </NavLink>

@@ -65,6 +65,17 @@ export default function AppShell() {
 
   return (
     <div style={{ height: "100vh", overflow: "hidden", background: theme.color.background, color: theme.color.text }}>
+      {/* First tab stop: hidden until focused, then jumps past the top bar and sidebar. */}
+      <a
+        href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+        className="bui-scope sr-only z-[200] rounded-lg bg-background-secondary-default text-body-medium text-text-primary no-underline outline-none focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:border focus:border-border-table focus:px-4 focus:py-2 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+      >
+        Skip to main content
+      </a>
       <TopBar
         isPhone={isPhone}
         onOpenMenu={() => setMenuOpen(true)}
@@ -83,8 +94,11 @@ export default function AppShell() {
       ) : (
         <Sidebar railW={railW} collapsed={railCollapsed} criticalCount={criticalCount} />
       )}
-      <div
+      <main
+        id="main-content"
+        tabIndex={-1}
         style={{
+          outline: "none",
           marginLeft: railW,
           paddingTop: 64,
           height: "100vh",
@@ -111,7 +125,7 @@ export default function AppShell() {
         <ErrorBoundary key={location.pathname}>
           <Outlet />
         </ErrorBoundary>
-      </div>
+      </main>
       <AppCommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   );

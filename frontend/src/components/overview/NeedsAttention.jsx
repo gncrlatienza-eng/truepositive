@@ -65,7 +65,7 @@ export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOp
         readOnly ? undefined : (
           <Link
             to="/app/alerts"
-            className="rounded-md text-body-medium text-accent-400 no-underline outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="inline-flex min-h-6 items-center max-sm:min-h-8 rounded-md text-body-medium text-accent-400 no-underline outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             All alerts
           </Link>
@@ -134,11 +134,21 @@ export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOp
                     onKeyDown={(e) => e.stopPropagation()}
                   >
                     {a.status === "open" && (
-                      <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "ack")}>
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        className="max-sm:min-h-8"
+                        onClick={() => onQuickAction?.(a.id, "ack")}
+                      >
                         Acknowledge
                       </Button>
                     )}
-                    <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "resolved")}>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      className="max-sm:min-h-8"
+                      onClick={() => onQuickAction?.(a.id, "resolved")}
+                    >
                       Resolve
                     </Button>
                   </span>

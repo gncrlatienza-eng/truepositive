@@ -306,7 +306,9 @@ export function CommandPalette({
               <AriaButton
                 aria-label={localize("Clear search")}
                 className={cx(
-                  "flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-icon-tertiary outline-none",
+                  "relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-foreground-icon-tertiary outline-none",
+                  // Visible button is 20px; this grows the pointer target to 24px (32px on phones).
+                  "after:absolute after:-inset-0.5 max-sm:after:-inset-1.5 after:content-['']",
                   "transition-[opacity,scale,color] duration-150 ease-out hover:text-foreground-icon-secondary",
                   "focus-visible:ring-2 focus-visible:ring-border-focus-ring",
                   "group-data-[empty]/search:pointer-events-none group-data-[empty]/search:opacity-0 motion-safe:group-data-[empty]/search:scale-50",
