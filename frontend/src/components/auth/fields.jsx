@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { theme } from "../../styles/theme";
 import { Button as BoardButton } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
@@ -70,22 +69,6 @@ export function OutlineButton({ children, className = "", style, ...props }) {
     <BoardButton variant="secondary" {...props} size={b.size} style={b.style} className={cx(b.className, className)}>
       {children}
     </BoardButton>
-  );
-}
-
-export function PrimaryLink({ to, children, style, className = "" }) {
-  return (
-    <Link to={to} className={`tp-btn tp-btn-primary ${className}`.trim()} style={style}>
-      {children}
-    </Link>
-  );
-}
-
-export function OutlineLink({ to, children, style, className = "" }) {
-  return (
-    <Link to={to} className={`tp-btn tp-btn-outline ${className}`.trim()} style={style}>
-      {children}
-    </Link>
   );
 }
 
