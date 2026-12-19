@@ -34,6 +34,19 @@ def test_delivery_calls_email_service_when_smtp_configured(client, auth_headers,
     assert mock_send.call_args[0][0] == "soc@example.com"
 
 
+def test_repeat_generate_does_not_email_again(client, auth_headers, monkeypatch):
+    monkeypatch.setattr(settings, "smtp_host", "smtp.example.com")
+    monkeypatch.setattr(settings, "smtp_from_email", "reports@example.com")
+    mock_send = MagicMock(return_value=True)
+    monkeypatch.setattr(email_service, "send_report_email", mock_send)
+
+    _create_schedule(client, auth_headers, "daily")
+    for _ in range(3):
+        assert client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers).status_code == 200
+
+    mock_send.assert_called_once()
+
+
 def test_delivery_stays_log_only_when_smtp_not_configured(client, auth_headers, monkeypatch):
     monkeypatch.setattr(settings, "smtp_host", None)
     monkeypatch.setattr(settings, "smtp_from_email", None)

@@ -502,6 +502,29 @@ def generate_report(
     if period_start is None or period_end is None:
         period_start, period_end = _period_bounds(report_type, ref_date)
     data = _build_report_data(db, org_id, report_type, period_start, period_end)
+
+    # One Library row per (org, type, period). The Reports page calls this on
+    # every open and every date step, so a repeat call refreshes the existing
+    # row with the latest numbers instead of inserting a duplicate, and does
+    # not email the schedule recipients again.
+    existing = db.scalars(
+        select(Report)
+        .where(
+            Report.org_id == org_id,
+            Report.type == ReportType(report_type),
+            Report.period_start == period_start,
+            Report.period_end == period_end,
+        )
+        .order_by(Report.generated_at.desc())
+        .limit(1)
+    ).first()
+    if existing is not None:
+        existing.data = data
+        existing.generated_at = datetime.now(UTC)
+        db.commit()
+        db.refresh(existing)
+        return existing
+
     report = Report(
         org_id=org_id,
         type=ReportType(report_type),
