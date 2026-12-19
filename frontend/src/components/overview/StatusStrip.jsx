@@ -86,7 +86,7 @@ export function StatusStrip({ banner, onOpenAgents, offline = false }) {
       <button
         type="button"
         onClick={onOpenAgents}
-        className="flex cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-0 text-body-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        className="flex min-h-6 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-0 text-body-medium text-text-secondary max-sm:min-h-8 outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
       >
         <span className={cx("size-2 rounded-full", DOT_TONE[agentsTone])} aria-hidden="true" />
         Agents online
@@ -103,7 +103,7 @@ export function StatusStrip({ banner, onOpenAgents, offline = false }) {
           </span>
           <Link
             to="/settings"
-            className="rounded-md text-body-medium text-accent-400 no-underline outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+            className="inline-flex min-h-6 items-center max-sm:min-h-8 rounded-md text-body-medium text-accent-400 no-underline outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             Settings
           </Link>

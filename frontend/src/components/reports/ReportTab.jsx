@@ -97,7 +97,7 @@ function FactButton({ onPress, children }) {
     <button
       type="button"
       onClick={onPress}
-      className="cursor-pointer rounded-md border-0 bg-transparent p-0 text-body-2-medium text-accent-400 outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+      className="inline-flex min-h-6 items-center max-sm:min-h-8 cursor-pointer rounded-md border-0 bg-transparent p-0 text-body-2-medium text-accent-400 outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
     >
       {children}
     </button>
