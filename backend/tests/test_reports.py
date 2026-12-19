@@ -106,6 +106,48 @@ def test_generate_requires_auth(client):
     assert r.status_code == 401
 
 
+def test_generate_twice_for_same_period_reuses_one_row(client, auth_headers):
+    first = client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers).json()
+    second = client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers).json()
+    assert second["id"] == first["id"]
+    assert client.get("/reports", headers=auth_headers).json()["total"] == 1
+
+
+def test_generate_repeat_refreshes_data(client, auth_headers, db_session):
+    org_id = _org_id(client, auth_headers)
+    first = client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers).json()
+    _seed_some_logs_and_alerts(db_session, org_id)
+    second = client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers).json()
+
+    def events(report):
+        return next(k for k in report["data"]["kpis"] if k["label"] == "Events ingested")["value"]
+
+    assert second["id"] == first["id"]
+    assert events(second) == events(first) + 1
+
+
+def test_generate_different_period_or_type_makes_new_rows(client, auth_headers):
+    a = client.get("/reports/generate", params={"type": "daily", "date": "2026-01-10"}, headers=auth_headers).json()
+    b = client.get("/reports/generate", params={"type": "daily", "date": "2026-01-11"}, headers=auth_headers).json()
+    c = client.get("/reports/generate", params={"type": "weekly", "date": "2026-01-11"}, headers=auth_headers).json()
+    assert len({a["id"], b["id"], c["id"]}) == 3
+    assert client.get("/reports", headers=auth_headers).json()["total"] == 3
+
+
+def test_generate_repeat_keeps_last_export_time(client, auth_headers):
+    first = client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers).json()
+    client.get(f"/reports/{first['id']}/export.csv", headers=auth_headers)
+    client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers)
+    stats = client.get("/reports/stats", headers=auth_headers).json()
+    assert stats["last_export_at"] is not None
+
+
+def test_generate_is_scoped_per_org(client, auth_headers, second_org_headers):
+    mine = client.get("/reports/generate", params={"type": "daily"}, headers=auth_headers).json()
+    theirs = client.get("/reports/generate", params={"type": "daily"}, headers=second_org_headers).json()
+    assert mine["id"] != theirs["id"]
+
+
 # ── Listing ──────────────────────────────────────────────────────────────────
 
 
