@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext";
 import { getCriticalPanel } from "../../api/dashboard";
 import { ErrorBoundary } from "../common/ErrorBoundary";
 import AppCommandPalette from "./AppCommandPalette";
+import { LinkButton } from "../common/LinkButton";
 import TopBar from "./TopBar";
 import Sidebar, { NavList } from "./Sidebar";
 import { useIsPhone } from "../../hooks/useIsPhone";
@@ -97,20 +98,14 @@ export default function AppShell() {
         {user?.is_demo && (
           <div
             role="status"
-            style={{
-              padding: "8px 16px",
-              fontSize: 13,
-              textAlign: "center",
-              background: theme.color.surface,
-              borderBottom: `1px solid ${theme.color.border}`,
-              color: theme.color.textMuted,
-            }}
+            className="bui-scope mx-4 mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border-table bg-background-secondary-default px-4 py-2.5 sm:mx-6"
           >
-            You&apos;re viewing a read-only demo with sample data.{" "}
-            <a href="/onboarding" style={{ color: theme.color.accent }}>
-              Create your own workspace
-            </a>{" "}
-            to connect a real device.
+            <span className="text-body-regular text-text-secondary">
+              You&apos;re viewing a read-only demo with sample data.
+            </span>
+            <LinkButton to="/onboarding" size="small">
+              Create your workspace
+            </LinkButton>
           </div>
         )}
         <ErrorBoundary key={location.pathname}>

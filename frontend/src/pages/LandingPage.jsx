@@ -8,9 +8,7 @@ import LiveDashboard from "../components/landing/LiveDashboard";
 import FeatureTabs from "../components/landing/FeatureTabs";
 import { useLiveDemo } from "../components/landing/useLiveDemo";
 import SoftAurora from "../components/landing/bits/SoftAurora";
-import Magnet from "../components/landing/bits/Magnet";
 import SectionDots from "../components/landing/SectionDots";
-import StarBorder from "../components/landing/bits/StarBorder";
 import "./landing.css";
 
 // Marketing page (2026-11-06). Same dark tokens, font, buttons and dashboard
@@ -122,29 +120,6 @@ function useInView(threshold = 0.4) {
     return () => observer.disconnect();
   }, [visible, threshold]);
   return [ref, visible];
-}
-
-// The page's one primary action: a light travels around its border
-// (React Bits StarBorder) and the button leans a few px toward the cursor
-// (React Bits Magnet). Both hold still under prefers-reduced-motion.
-function DemoButton() {
-  return (
-    <Magnet padding={60} magnetStrength={8} maxOffset={6}>
-      <StarBorder
-        as={Link}
-        to="/demo"
-        className="lp-star-cta"
-        radius={999}
-        thickness={1.5}
-        color="#ffffff"
-        backgroundColor={theme.color.accent}
-        textColor={theme.color.background}
-        borderColor={theme.color.accent}
-      >
-        Try the live demo
-      </StarBorder>
-    </Magnet>
-  );
 }
 
 function prefersReducedMotion() {
@@ -283,8 +258,10 @@ export default function LandingPage() {
                 tells you what happened in words you don&apos;t need a security team to read.
               </p>
               <div className="lp-actions">
-                <DemoButton />
-                <LinkButton to="/onboarding" variant="secondary" className="lp-cta-secondary">
+                <LinkButton to="/demo" size="large" glow>
+                  Try the live demo
+                </LinkButton>
+                <LinkButton to="/onboarding" variant="secondary" size="large">
                   Create a workspace
                 </LinkButton>
               </div>
@@ -359,8 +336,10 @@ export default function LandingPage() {
               See it with sample data first.
             </h2>
             <div className="lp-actions">
-              <DemoButton />
-              <LinkButton to="/onboarding" variant="secondary" className="lp-cta-secondary">
+              <LinkButton to="/demo" size="large" glow>
+                Try the live demo
+              </LinkButton>
+              <LinkButton to="/onboarding" variant="secondary" size="large">
                 Create a workspace
               </LinkButton>
             </div>

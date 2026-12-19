@@ -617,15 +617,6 @@
   z-index: 1;
 }
 
-/* Demo button. Beats `.lp a:not(.tp-btn)`, which would turn its text cyan
-   on a cyan fill. */
-.lp a.lp-star-cta {
-  padding: 12px 24px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--star-border-text);
-}
-
 /* Spotlight cards take the app's flat card look: theme surface and border,
    no drop shadow, the same 10px radius as the other cards. */
 .lp .spotlight-card {
@@ -883,12 +874,4 @@
   .lp-nav-login {
     display: none;
   }
-}
-
-/* The secondary call to action matches the primary one's height and pill shape. */
-.lp .lp-cta-secondary {
-  min-height: 44px;
-  padding: 0 22px;
-  border-radius: 999px;
-  font-size: 15px;
 }
