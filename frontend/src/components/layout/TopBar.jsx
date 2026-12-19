@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Menu, Search, Settings2 } from "lucide-react";
+import { LogOut, Menu, PanelLeft, Search, Settings2 } from "lucide-react";
 import { theme } from "../../styles/theme";
 import { useAuth } from "../../context/AuthContext";
 import { Avatar } from "@/components/base/avatar/avatar";
@@ -66,7 +66,14 @@ function UserMenu({ isPhone }) {
   );
 }
 
-export default function TopBar({ isPhone = false, onOpenMenu, onOpenSearch }) {
+export default function TopBar({
+  isPhone = false,
+  onOpenMenu,
+  onOpenSearch,
+  canToggle = false,
+  collapsed = false,
+  onToggleSidebar,
+}) {
   const { org } = useAuth();
   const location = useLocation();
 
@@ -99,6 +106,18 @@ export default function TopBar({ isPhone = false, onOpenMenu, onOpenSearch }) {
             className="flex size-11 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-primary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
           >
             <Menu size={20} strokeWidth={1.6} aria-hidden="true" />
+          </button>
+        )}
+        {canToggle && (
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-pressed={!collapsed}
+            title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+            className="flex size-9 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-secondary outline-none hover:bg-background-secondary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          >
+            <PanelLeft size={18} strokeWidth={1.6} aria-hidden="true" />
           </button>
         )}
         <Link to="/app" className="flex items-center gap-2.5 text-text-primary no-underline">

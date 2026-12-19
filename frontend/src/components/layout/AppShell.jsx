@@ -64,7 +64,14 @@ export default function AppShell() {
 
   return (
     <div style={{ height: "100vh", overflow: "hidden", background: theme.color.background, color: theme.color.text }}>
-      <TopBar isPhone={isPhone} onOpenMenu={() => setMenuOpen(true)} onOpenSearch={() => setSearchOpen(true)} />
+      <TopBar
+        isPhone={isPhone}
+        onOpenMenu={() => setMenuOpen(true)}
+        onOpenSearch={() => setSearchOpen(true)}
+        canToggle={!isPhone && !isTablet}
+        collapsed={collapsed}
+        onToggleSidebar={() => setCollapsed((c) => !c)}
+      />
       {isPhone ? (
         <Drawer isOpen={menuOpen} onOpenChange={setMenuOpen} placement="start" size="sm" className="bui-scope">
           <DrawerHeader title="Menu" closeLabel="Close menu" />
@@ -73,13 +80,7 @@ export default function AppShell() {
           </DrawerBody>
         </Drawer>
       ) : (
-        <Sidebar
-          railW={railW}
-          collapsed={railCollapsed}
-          canToggle={!isTablet}
-          criticalCount={criticalCount}
-          onToggleSidebar={() => setCollapsed((c) => !c)}
-        />
+        <Sidebar railW={railW} collapsed={railCollapsed} criticalCount={criticalCount} />
       )}
       <div
         style={{
