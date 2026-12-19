@@ -1,25 +1,9 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
-import { TextInput, OutlineButton } from "../auth/fields";
+import { TextInput } from "../auth/fields";
 import { catalogForPlatform } from "../../data/logSourceCatalog";
-
-function Badge({ color, children }) {
-  return (
-    <span
-      style={{
-        fontSize: 11,
-        fontWeight: 600,
-        padding: "2px 8px",
-        borderRadius: 999,
-        border: `1px solid ${color}`,
-        color,
-        whiteSpace: "nowrap",
-      }}
-    >
-      {children}
-    </span>
-  );
-}
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Chip } from "@/components/base/badges/chip";
 
 // entry.needsAdmin -> capabilities.event_log_reader_member, entry.requiresSysmon
 // -> capabilities.sysmon_installed. Both catalog flags happen to gate on
@@ -38,16 +22,16 @@ function capabilityBadge(flagKey, capabilities) {
   const value = capabilities ? capabilities[capKey] : null;
   if (value === true) {
     return (
-      <Badge color={theme.color.severity.ok}>
+      <Chip variant="bold" color="lime">
         {flagKey === "needsAdmin" ? "Verified: you have access" : "Verified: installed"}
-      </Badge>
+      </Chip>
     );
   }
   if (value === false) {
     return (
-      <Badge color={theme.color.severity.high}>
-        {flagKey === "needsAdmin" ? "Will prompt for setup" : "Not installed — will prompt to install"}
-      </Badge>
+      <Chip variant="bold" color="orange">
+        {flagKey === "needsAdmin" ? "Will prompt for setup" : "Not installed, will prompt to install"}
+      </Chip>
     );
   }
   return null;
@@ -120,135 +104,89 @@ export default function LocalSourcePicker({
   const customEntries = sources.filter((s) => !catalog.some((c) => c.path === s.path));
 
   return (
-    <div>
-      <div
-        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: theme.space[3] }}
-      >
-        <h4 style={{ margin: 0, fontSize: 15 }}>Choose what to collect</h4>
-        <span style={{ fontSize: 13, color: theme.color.textMuted }}>{sources.length} selected</span>
+    <div className="bui-scope">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h4 className="m-0 text-body-medium text-text-primary">Choose what to collect</h4>
+        <span className="text-body-2-regular text-text-secondary">{sources.length} selected</span>
       </div>
 
-      {catalog.map((entry) => {
-        const alreadyAdded = existingPaths.includes(entry.path);
-        const checked = alreadyAdded || sources.some((s) => s.path === entry.path);
-        return (
-          <label
-            key={entry.key}
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              gap: theme.space[3],
-              padding: `${theme.space[3]}px 0`,
-              borderBottom: `1px solid ${theme.color.border}`,
-              cursor: alreadyAdded ? "default" : "pointer",
-              opacity: alreadyAdded ? 0.6 : 1,
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={checked}
-              disabled={alreadyAdded}
-              onChange={() => toggle(entry)}
-              style={{ marginTop: 3 }}
-            />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: theme.space[2],
-                  fontSize: 14,
-                  fontWeight: 600,
-                }}
-              >
-                {entry.name}
-                {alreadyAdded && <Badge color={theme.color.severity.ok}>Already added</Badge>}
-                {!alreadyAdded && entry.recommended && <Badge color={theme.color.severity.ok}>Recommended</Badge>}
-                {entry.needsAdmin &&
-                  (capabilityBadge("needsAdmin", agentCapabilities) || (
-                    <Badge color={theme.color.severity.medium}>Needs Administrator</Badge>
-                  ))}
-                {entry.requiresSysmon &&
-                  (capabilityBadge("requiresSysmon", agentCapabilities) || (
-                    <Badge color={theme.color.severity.high}>Requires Sysmon installed</Badge>
-                  ))}
+      <ul className="m-0 flex list-none flex-col p-0">
+        {catalog.map((entry) => {
+          const alreadyAdded = existingPaths.includes(entry.path);
+          const checked = alreadyAdded || sources.some((s) => s.path === entry.path);
+          return (
+            <li key={entry.key} className={`border-t border-border-table py-3 ${alreadyAdded ? "opacity-60" : ""}`}>
+              <Checkbox isSelected={checked} isDisabled={alreadyAdded} onChange={() => toggle(entry)}>
+                <span className="flex flex-wrap items-center gap-2 text-body-medium text-text-primary">
+                  {entry.name}
+                  {alreadyAdded && (
+                    <Chip variant="bold" color="lime">
+                      Already added
+                    </Chip>
+                  )}
+                  {!alreadyAdded && entry.recommended && (
+                    <Chip variant="bold" color="lime">
+                      Recommended
+                    </Chip>
+                  )}
+                  {entry.needsAdmin &&
+                    (capabilityBadge("needsAdmin", agentCapabilities) || (
+                      <Chip variant="bold" color="yellow">
+                        Needs Administrator
+                      </Chip>
+                    ))}
+                  {entry.requiresSysmon &&
+                    (capabilityBadge("requiresSysmon", agentCapabilities) || (
+                      <Chip variant="bold" color="orange">
+                        Requires Sysmon installed
+                      </Chip>
+                    ))}
+                </span>
+              </Checkbox>
+              <div className="mt-1 ps-7">
+                <div className="text-body-2-regular text-text-secondary">{entry.description}</div>
+                <div className="font-mono text-body-2-regular text-text-tertiary">{entry.path}</div>
               </div>
-              <div style={{ fontSize: 12, color: theme.color.textFaint, marginTop: 2 }}>{entry.description}</div>
-              <div style={{ fontSize: 12, color: theme.color.textFaint, fontFamily: theme.font.mono, marginTop: 2 }}>
-                {entry.path}
-              </div>
-            </div>
-          </label>
-        );
-      })}
+            </li>
+          );
+        })}
 
-      {customEntries.map((s) => (
-        <div
-          key={s.path}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: theme.space[3],
-            padding: `${theme.space[3]}px 0`,
-            borderBottom: `1px solid ${theme.color.border}`,
-          }}
-        >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>{s.name}</div>
-            <div style={{ fontSize: 12, color: theme.color.textFaint, fontFamily: theme.font.mono }}>{s.path}</div>
-          </div>
-          <button
-            type="button"
-            onClick={() => removeCustom(s.path)}
-            style={{
-              background: "none",
-              border: "none",
-              color: theme.color.textFaint,
-              cursor: "pointer",
-              fontSize: 13,
-            }}
-          >
-            Remove
-          </button>
-        </div>
-      ))}
+        {customEntries.map((s) => (
+          <li key={s.path} className="flex items-center gap-3 border-t border-border-table py-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-body-medium text-text-primary">{s.name}</div>
+              <div className="truncate font-mono text-body-2-regular text-text-tertiary">{s.path}</div>
+            </div>
+            <Button variant="secondary" size="small" onClick={() => removeCustom(s.path)}>
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
 
       {addingCustom ? (
-        <div style={{ display: "flex", gap: theme.space[2], marginTop: theme.space[3], alignItems: "flex-end" }}>
-          <div style={{ flex: 1 }}>
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-40 flex-1">
             <TextInput value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Name" />
           </div>
-          <div style={{ flex: 1 }}>
+          <div className="min-w-40 flex-1">
             <TextInput
               value={customPath}
               onChange={(e) => setCustomPath(e.target.value)}
               placeholder="Channel or file path"
             />
           </div>
-          <OutlineButton type="button" style={{ width: "auto" }} onClick={addCustom}>
+          <Button variant="secondary" onClick={addCustom}>
             Add
-          </OutlineButton>
-          <OutlineButton type="button" style={{ width: "auto" }} onClick={() => setAddingCustom(false)}>
+          </Button>
+          <Button variant="secondary" onClick={() => setAddingCustom(false)}>
             Cancel
-          </OutlineButton>
+          </Button>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setAddingCustom(true)}
-          style={{
-            marginTop: theme.space[3],
-            background: "none",
-            border: "none",
-            color: theme.color.accent,
-            cursor: "pointer",
-            fontSize: 13,
-            padding: 0,
-          }}
-        >
-          + Add a custom source
-        </button>
+        <Button variant="secondary" size="small" className="mt-3" onClick={() => setAddingCustom(true)}>
+          Add a custom source
+        </Button>
       )}
     </div>
   );

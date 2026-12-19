@@ -1,16 +1,26 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
-import { OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { MoreHorizontal } from "lucide-react";
 import { createRule, deleteRule, listRules, updateRule } from "../../api/alerts";
-import { Badge, SeverityBadge } from "../common/Badge";
 import ConfirmModal from "../common/ConfirmModal";
+import { ErrorBanner } from "../auth/fields";
 import RuleFormModal from "../rules/RuleFormModal";
-import { useDelayedHover } from "../../hooks/useDelayedHover";
+import { SEVERITY_CHIP } from "../overview/OverviewCard";
+import { severityLabel } from "../../utils/severity";
+import { Section } from "../common/DrawerParts";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Chip } from "@/components/base/badges/chip";
+import {
+  Dropdown,
+  DropdownGroup,
+  DropdownItem,
+  DropdownPopover,
+  DropdownTrigger,
+} from "@/components/base/dropdown/dropdown";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Switch } from "@/components/base/switch/switch";
 
-// Plain-English starter rules for people new to detection engineering — same
-// event_type taxonomy as scripts/seed_dashboard_data.py's EVENT_TYPES/RULES,
-// expressed with the same conditions schema the rule-builder modal uses (no
-// new backend capability, just pre-filled examples of what to watch for).
 const STARTER_RULES = [
   {
     name: "Repeated failed logons",
@@ -42,105 +52,69 @@ const STARTER_RULES = [
   },
 ];
 
-function StarterRuleRow({ starter: s, adding, onAdd, delayMs }) {
-  const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
+function StarterRuleRow({ starter: s, adding, onAdd }) {
   return (
-    <div
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={["tp-intel-card-in", hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
-      style={{
-        animationDelay: `${delayMs}ms`,
-        display: "flex",
-        alignItems: "center",
-        gap: theme.space[3],
-        padding: theme.space[3],
-        border: `1px dashed ${theme.color.border}`,
-        borderRadius: theme.radius.md,
-      }}
-    >
-      <SeverityBadge severity={s.severity} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            fontSize: 14,
-            fontWeight: 600,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {s.name}
-        </div>
-        <div style={{ fontSize: 12, color: theme.color.textFaint }}>{s.why}</div>
+    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border-table p-3">
+      <Chip variant="bold" color={SEVERITY_CHIP[s.severity] ?? "neutral"}>
+        {severityLabel(s.severity)}
+      </Chip>
+      <div className="min-w-0 flex-1 basis-56">
+        <div className="text-body-medium text-text-primary">{s.name}</div>
+        <div className="text-body-2-regular text-text-tertiary">{s.why}</div>
       </div>
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-        disabled={adding}
-        onClick={() => onAdd(s)}
-      >
+      <Button variant="secondary" size="small" disabled={adding} onClick={() => onAdd(s)}>
         {adding ? "Adding…" : "Add this rule"}
-      </OutlineButton>
-    </div>
+      </Button>
+    </li>
   );
 }
 
-function RuleRow({ rule: r, selected, onToggleSelected, onEdit, onDelete, delayMs }) {
-  const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
+function RuleRow({ rule: r, selected, onToggleSelected, onToggleEnabled, onEdit, onDelete }) {
   return (
-    <div
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={["tp-intel-card-in", hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
-      style={{
-        animationDelay: `${delayMs}ms`,
-        display: "flex",
-        alignItems: "center",
-        gap: theme.space[3],
-        padding: theme.space[3],
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.md,
-        background: theme.color.surface,
-        opacity: r.enabled ? 1 : 0.6,
-      }}
-    >
-      <input type="checkbox" checked={selected} onChange={() => onToggleSelected(r.id)} />
-      <SeverityBadge severity={r.severity} />
-      {r.mitre_technique && <Badge>{r.mitre_technique.split("—")[0].trim()}</Badge>}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            fontSize: 14,
-            fontWeight: 600,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {r.name}
+    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default p-3">
+      <Checkbox aria-label={`Select ${r.name}`} isSelected={selected} onChange={() => onToggleSelected(r.id)} />
+      <Chip variant="bold" color={SEVERITY_CHIP[r.severity] ?? "neutral"}>
+        {severityLabel(r.severity)}
+      </Chip>
+      <div className={`min-w-0 flex-1 basis-56 ${r.enabled ? "" : "opacity-60"}`}>
+        <div className="flex flex-wrap items-center gap-2 text-body-medium text-text-primary">
+          <span className="truncate">{r.name}</span>
+          {r.mitre_technique && (
+            <Chip variant="bold" color="neutral">
+              {r.mitre_technique.split("—")[0].trim()}
+            </Chip>
+          )}
         </div>
-        <div style={{ fontSize: 12, color: theme.color.textFaint }}>
-          {r.enabled ? "Enabled" : "Disabled"}
-          {r.conditions?.event_type && ` · event_type = "${r.conditions.event_type}"`}
-          {r.conditions?.min_severity && ` · min severity ${r.conditions.min_severity}`}
+        <div className="truncate text-body-2-regular text-text-tertiary">
+          {r.conditions?.event_type ? `event type: ${r.conditions.event_type}` : "any event"}
+          {r.conditions?.min_severity && ` · min severity ${severityLabel(r.conditions.min_severity)}`}
         </div>
       </div>
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-        onClick={() => onEdit(r)}
-      >
-        Edit
-      </OutlineButton>
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13, color: theme.color.severity.critical }}
-        onClick={() => onDelete(r)}
-      >
-        Delete
-      </OutlineButton>
-    </div>
+      <Switch aria-label={`${r.name} enabled`} isSelected={r.enabled} onChange={(on) => onToggleEnabled(r, on)} />
+      <Dropdown>
+        <DropdownTrigger
+          aria-label={`Actions for ${r.name}`}
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-button-default bg-transparent text-text-primary hover:bg-background-secondary-hover"
+        >
+          <MoreHorizontal size={16} strokeWidth={1.6} aria-hidden="true" />
+        </DropdownTrigger>
+        <DropdownPopover
+          aria-label="Rule actions"
+          placement="bottom end"
+          variant="compact"
+          className="bui-scope w-[160px]"
+        >
+          <DropdownGroup>
+            <DropdownItem onSelect={() => onEdit(r)} className="text-text-primary">
+              Edit
+            </DropdownItem>
+            <DropdownItem onSelect={() => onDelete(r)} className="text-status-rose-text">
+              Delete
+            </DropdownItem>
+          </DropdownGroup>
+        </DropdownPopover>
+      </Dropdown>
+    </li>
   );
 }
 
@@ -180,6 +154,16 @@ export default function RulesTab() {
       const exists = prev.some((r) => r.id === saved.id);
       return exists ? prev.map((r) => (r.id === saved.id ? saved : r)) : [saved, ...prev];
     });
+  }
+
+  async function toggleEnabled(rule, enabled) {
+    setError("");
+    try {
+      const updated = await updateRule(rule.id, { enabled });
+      setRules((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+    } catch {
+      setError("Could not update that rule.");
+    }
   }
 
   async function performDelete(rule) {
@@ -236,9 +220,9 @@ export default function RulesTab() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
+      <div className="flex max-w-4xl flex-col gap-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="tp-intel-skeleton" style={{ height: 52, borderRadius: theme.radius.md }} />
+          <Skeleton key={i} className="h-14 w-full rounded-xl" />
         ))}
       </div>
     );
@@ -248,105 +232,66 @@ export default function RulesTab() {
   const suggestions = STARTER_RULES.filter((s) => !addedNames.has(s.name));
 
   return (
-    <div>
+    <div className="flex max-w-4xl flex-col gap-5">
       <ErrorBanner>{error}</ErrorBanner>
 
-      {suggestions.length > 0 && (
-        <div style={{ marginBottom: theme.space[5] }}>
-          <div style={{ fontSize: 13, fontWeight: 600, marginBottom: theme.space[2] }}>Suggested rules</div>
-          <div style={{ fontSize: 12, color: theme.color.textFaint, marginBottom: theme.space[3] }}>
-            New to detection rules? Start with a few common ones — you can edit or delete any of these later.
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
-            {suggestions.map((s, idx) => (
-              <StarterRuleRow
-                key={s.name}
-                starter={s}
-                adding={addingStarter === s.name}
-                onAdd={addStarterRule}
-                delayMs={idx * 30}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: theme.space[4],
-          gap: theme.space[3],
-        }}
-      >
-        <input
-          type="text"
-          placeholder="Search rules…"
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchField
+          className="min-w-[200px] flex-1 sm:max-w-xs"
+          aria-label="Search rules"
+          placeholder="Search rules"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="tp-field-input"
-          style={{ maxWidth: 260 }}
+          onChange={setQ}
         />
-        <PrimaryButton type="button" style={{ width: "auto" }} onClick={() => setModalRule(null)}>
-          + New rule
-        </PrimaryButton>
+        <Button size="small" onClick={() => setModalRule(null)}>
+          New rule
+        </Button>
       </div>
 
       {selected.size > 0 && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: theme.space[3],
-            padding: theme.space[3],
-            marginBottom: theme.space[4],
-            background: "rgba(8, 144, 177, 0.08)",
-            border: `1px solid ${theme.color.accent}`,
-            borderRadius: theme.radius.md,
-          }}
-        >
-          <span style={{ fontSize: 13 }}>{selected.size} selected</span>
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-            onClick={() => bulkSetEnabled(true)}
-          >
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default px-4 py-2.5">
+          <span className="text-body-medium text-text-primary">{selected.size} selected</span>
+          <Button variant="secondary" size="small" onClick={() => bulkSetEnabled(true)}>
             Enable
-          </OutlineButton>
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-            onClick={() => bulkSetEnabled(false)}
-          >
+          </Button>
+          <Button variant="secondary" size="small" onClick={() => bulkSetEnabled(false)}>
             Disable
-          </OutlineButton>
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "6px 12px", fontSize: 13, color: theme.color.severity.critical }}
-            onClick={bulkDelete}
-          >
+          </Button>
+          <Button variant="secondary" size="small" className="text-status-rose-text" onClick={bulkDelete}>
             Delete
-          </OutlineButton>
+          </Button>
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <div style={{ fontSize: 14, color: theme.color.textFaint }}>No rules match.</div>
+        <p className="m-0 text-body-regular text-text-secondary">No rules match.</p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
-          {filtered.map((r, idx) => (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {filtered.map((r) => (
             <RuleRow
               key={r.id}
               rule={r}
               selected={selected.has(r.id)}
               onToggleSelected={toggleSelected}
+              onToggleEnabled={toggleEnabled}
               onEdit={setModalRule}
               onDelete={setConfirmTarget}
-              delayMs={idx * 30}
             />
           ))}
-        </div>
+        </ul>
+      )}
+
+      {suggestions.length > 0 && (
+        <Section title="Suggested rules" count={suggestions.length} defaultOpen={rules.length === 0}>
+          <p className="m-0 mb-3 text-body-2-regular text-text-secondary">
+            New to detection rules? Start with a few common ones. You can edit or delete any of them later.
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {suggestions.map((s) => (
+              <StarterRuleRow key={s.name} starter={s} adding={addingStarter === s.name} onAdd={addStarterRule} />
+            ))}
+          </ul>
+        </Section>
       )}
 
       <ConfirmModal

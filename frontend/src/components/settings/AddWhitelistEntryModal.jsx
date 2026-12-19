@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { theme } from "../../styles/theme";
-import { Field, TextInput, OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { Field, TextInput, ErrorBanner } from "../auth/fields";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import Modal from "../common/Modal";
 import { createWhitelistEntry } from "../../api/whitelist";
 
@@ -52,57 +54,53 @@ export default function AddWhitelistEntryModal({ open, onClose, onSaved }) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Add whitelist entry">
+    <Modal open={open} onClose={onClose} title="Add allowlist entry">
       <form onSubmit={handleSubmit}>
         <ErrorBanner>{error}</ErrorBanner>
 
-        <div style={{ display: "flex", gap: theme.space[2], marginBottom: theme.space[4], flexWrap: "wrap" }}>
-          {TYPES.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setType(t.id)}
-              style={{
-                padding: "8px 16px",
-                borderRadius: 999,
-                border: `1px solid ${type === t.id ? theme.color.accent : theme.color.border}`,
-                background: type === t.id ? "rgba(8, 144, 177, 0.1)" : "transparent",
-                color: theme.color.text,
-                cursor: "pointer",
-                fontSize: 13,
-                fontWeight: 600,
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="mb-4 overflow-x-auto">
+          <SegmentedControl
+            aria-label="Entry type"
+            selectedKeys={[type]}
+            onSelectionChange={(keys) => {
+              const next = [...keys][0];
+              if (next) setType(String(next));
+            }}
+          >
+            {TYPES.map((t) => (
+              <SegmentedControlItem key={t.id} id={t.id}>
+                {t.label}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
         </div>
 
         <Field label="Value" hint={type === "ip" ? "Single IP or CIDR range, e.g. 10.0.0.5 or 10.0.0.0/24" : undefined}>
           <TextInput value={value} onChange={(e) => setValue(e.target.value)} required />
         </Field>
 
-        <Field label="Reason" hint="Optional — shown to teammates reviewing this entry">
+        <Field label="Reason" hint="Optional. Shown to teammates reviewing this entry.">
           <TextInput value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
 
-        <label style={{ display: "flex", alignItems: "center", gap: theme.space[2], marginBottom: theme.space[3] }}>
-          <input type="checkbox" checked={hasExpiry} onChange={(e) => setHasExpiry(e.target.checked)} />
-          <span style={{ fontSize: 14 }}>Set expiry date</span>
-        </label>
+        <div className="mb-3">
+          <Checkbox isSelected={hasExpiry} onChange={setHasExpiry}>
+            Set expiry date
+          </Checkbox>
+        </div>
         {hasExpiry && (
           <Field label="Expires on">
             <TextInput type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} required />
           </Field>
         )}
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: theme.space[3], marginTop: theme.space[5] }}>
-          <OutlineButton type="button" style={{ width: "auto" }} onClick={onClose}>
+        <div className="mt-5 flex justify-end gap-3">
+          <Button variant="secondary" onClick={onClose}>
             Cancel
-          </OutlineButton>
-          <PrimaryButton type="submit" style={{ width: "auto" }} disabled={submitting}>
+          </Button>
+          <Button type="submit" disabled={submitting}>
             {submitting ? "Adding…" : "Add entry"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
     </Modal>

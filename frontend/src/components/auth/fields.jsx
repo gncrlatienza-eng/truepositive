@@ -76,15 +76,8 @@ export function ErrorBanner({ children }) {
   if (!children) return null;
   return (
     <div
-      style={{
-        background: "rgba(220, 38, 38, 0.1)",
-        border: `1px solid ${theme.color.severity.critical}`,
-        color: theme.color.severity.critical,
-        borderRadius: theme.radius.sm,
-        padding: "12px 14px",
-        fontSize: 14,
-        marginBottom: theme.space[4],
-      }}
+      role="alert"
+      className="mb-4 rounded-xl border border-status-rose-text/40 bg-status-rose-background px-3 py-2.5 text-body-regular text-status-rose-text"
     >
       {children}
     </div>

@@ -1,67 +1,35 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { theme } from "../../styles/theme";
-import { OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { ErrorBanner } from "../auth/fields";
 import { deleteWhitelistEntry, listWhitelist } from "../../api/whitelist";
 import ConfirmModal from "../common/ConfirmModal";
 import AddWhitelistEntryModal from "./AddWhitelistEntryModal";
-import { useDelayedHover } from "../../hooks/useDelayedHover";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
-function EntryRow({ entry: e, delayMs, onRemove }) {
-  const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
+function EntryRow({ entry: e, onRemove }) {
   return (
-    <div
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={["tp-intel-card-in", hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
-      style={{
-        animationDelay: `${delayMs}ms`,
-        display: "flex",
-        alignItems: "center",
-        gap: theme.space[3],
-        padding: theme.space[3],
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.md,
-        background: theme.color.surface,
-      }}
-    >
-      <span
-        style={{
-          fontSize: 11,
-          fontWeight: 600,
-          padding: "3px 10px",
-          borderRadius: 999,
-          border: `1px solid ${theme.color.border}`,
-          color: theme.color.textMuted,
-          textTransform: "uppercase",
-        }}
-      >
-        {e.type}
-      </span>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 14, fontFamily: theme.font.mono }}>{e.value}</div>
-        <div style={{ fontSize: 12, color: theme.color.textFaint }}>
+    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default p-3">
+      <Chip variant="bold" color="neutral">
+        {e.type.toUpperCase()}
+      </Chip>
+      <div className="min-w-0 flex-1 basis-56">
+        <div className="truncate font-mono text-body-regular text-text-primary">{e.value}</div>
+        <div className="truncate text-body-2-regular text-text-tertiary">
           {e.reason && `${e.reason} · `}added {new Date(e.created_at).toLocaleDateString()} by {e.created_by_email}
         </div>
       </div>
       {e.expires_at && (
-        <span
-          style={{
-            fontSize: 12,
-            color: e.is_active ? theme.color.textMuted : theme.color.severity.critical,
-          }}
-        >
+        <span className={`text-body-2-regular ${e.is_active ? "text-text-secondary" : "text-status-rose-text"}`}>
           {e.is_active ? "expires" : "expired"} {new Date(e.expires_at).toLocaleDateString()}
         </span>
       )}
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13, color: theme.color.severity.critical }}
-        onClick={() => onRemove(e)}
-      >
+      <Button variant="secondary" size="small" className="text-status-rose-text" onClick={() => onRemove(e)}>
         Remove
-      </OutlineButton>
-    </div>
+      </Button>
+    </li>
   );
 }
 
@@ -93,96 +61,67 @@ export default function WhitelistTab() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
+      <div className="flex max-w-4xl flex-col gap-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="tp-intel-skeleton" style={{ height: 52, borderRadius: theme.radius.md }} />
+          <Skeleton key={i} className="h-14 w-full rounded-xl" />
         ))}
       </div>
     );
   }
 
-  // Every existing entry defaults to kind="allow" (the column's own DB
-  // default, for entries created before Sprint 8) — filtering on that
-  // instead of assuming absence-means-allow keeps this correct either way.
+  // Entries predating the allow/block split have no `kind` and are allow entries.
   const filtered = entries.filter((e) => (e.kind || "allow") === mode);
 
   return (
-    <div>
+    <div className="flex max-w-4xl flex-col gap-5">
       <ErrorBanner>{error}</ErrorBanner>
 
-      <div style={{ display: "flex", gap: theme.space[2], marginBottom: theme.space[5] }}>
-        <button
-          type="button"
-          onClick={() => setMode("allow")}
-          style={{
-            padding: "8px 18px",
-            borderRadius: 999,
-            border: `1px solid ${mode === "allow" ? theme.color.accent : theme.color.border}`,
-            background: mode === "allow" ? "rgba(8, 144, 177, 0.1)" : "transparent",
-            color: theme.color.text,
-            cursor: "pointer",
-            fontSize: 13,
-            fontWeight: 600,
-            transition: "border-color 150ms ease, background 150ms ease",
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl
+          aria-label="List"
+          selectedKeys={[mode]}
+          onSelectionChange={(keys) => {
+            const next = [...keys][0];
+            if (next) setMode(String(next));
           }}
         >
-          ALLOWLIST
-        </button>
-        <button
-          type="button"
-          onClick={() => setMode("block")}
-          title="Block entries are created from the Threat Intel page's 'Block' action"
-          style={{
-            padding: "8px 18px",
-            borderRadius: 999,
-            border: `1px solid ${mode === "block" ? theme.color.severity.critical : theme.color.border}`,
-            background: mode === "block" ? "rgba(220, 38, 38, 0.1)" : "transparent",
-            color: theme.color.text,
-            cursor: "pointer",
-            fontSize: 13,
-            fontWeight: 600,
-            transition: "border-color 150ms ease, background 150ms ease",
-          }}
-        >
-          BLOCKLIST
-        </button>
-      </div>
-
-      <div
-        style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: theme.space[4] }}
-      >
-        <div style={{ fontSize: 14, color: theme.color.textMuted }}>
-          {filtered.length} entr{filtered.length === 1 ? "y" : "ies"}
-        </div>
+          <SegmentedControlItem id="allow">Allowlist</SegmentedControlItem>
+          <SegmentedControlItem id="block">Blocklist</SegmentedControlItem>
+        </SegmentedControl>
         {mode === "allow" ? (
-          <PrimaryButton type="button" style={{ width: "auto" }} onClick={() => setModalOpen(true)}>
-            + Add entry
-          </PrimaryButton>
+          <Button size="small" onClick={() => setModalOpen(true)}>
+            Add entry
+          </Button>
         ) : (
-          <Link to="/app/intel" style={{ fontSize: 13, color: theme.color.accent, textDecoration: "none" }}>
-            Block an indicator from Threat Intel →
+          <Link to="/app/intel" className="text-body-medium text-accent-400">
+            Block an indicator from Threat intel →
           </Link>
         )}
       </div>
 
+      <p className="m-0 text-body-regular text-text-secondary">
+        {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
+        {mode === "block" ? ". Block entries are created from the Block action on Threat intel." : ""}
+      </p>
+
       {filtered.length === 0 ? (
-        <div style={{ fontSize: 14, color: theme.color.textFaint }}>
-          {mode === "allow" ? "No whitelist entries yet." : "No blocked indicators yet."}
-        </div>
+        <p className="m-0 text-body-regular text-text-tertiary">
+          {mode === "allow" ? "No allowlist entries yet." : "No blocked indicators yet."}
+        </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
-          {filtered.map((e, idx) => (
-            <EntryRow key={e.id} entry={e} delayMs={idx * 30} onRemove={setConfirmTarget} />
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {filtered.map((e) => (
+            <EntryRow key={e.id} entry={e} onRemove={setConfirmTarget} />
           ))}
-        </div>
+        </ul>
       )}
 
       <ConfirmModal
         open={!!confirmTarget}
         onClose={() => setConfirmTarget(null)}
         onConfirm={confirmDelete}
-        title="Remove whitelist entry?"
-        message={`Remove "${confirmTarget?.value}" from the whitelist?`}
+        title="Remove entry?"
+        message={`Remove "${confirmTarget?.value}" from the list?`}
         confirmLabel="Remove"
       />
 
