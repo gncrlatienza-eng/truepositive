@@ -385,6 +385,8 @@ input[type="checkbox"]:focus-visible {
   align-items: center;
   justify-content: center;
   margin-left: 6px;
+  min-width: 24px;
+  min-height: 24px;
   cursor: help;
   vertical-align: middle;
 }
@@ -399,8 +401,8 @@ input[type="checkbox"]:focus-visible {
   width: 15px;
   height: 15px;
   border-radius: 50%;
-  border: 1px solid #333333;
-  color: #999999;
+  border: 1px solid var(--color-border-button-default, #333333);
+  color: var(--color-text-secondary, #999999);
   font-size: 10px;
   font-weight: 600;
   font-family: inherit;
@@ -414,14 +416,14 @@ input[type="checkbox"]:focus-visible {
   left: 50%;
   transform: translateX(-50%);
   width: 220px;
-  background: #1a1a1a;
-  border: 1px solid #262626;
-  border-radius: 6px;
+  background: var(--color-background-primary-default, #1a1a1a);
+  border: 1px solid var(--color-border-table, #262626);
+  border-radius: 10px;
   padding: 8px 10px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   line-height: 1.4;
-  color: #ffffff;
+  color: var(--color-text-primary, #ffffff);
   text-transform: none;
   letter-spacing: normal;
   opacity: 0;
@@ -786,37 +788,6 @@ input[type="checkbox"]:focus-visible {
 
 .tp-intel-card-in {
   animation: tp-intel-card-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.tp-copy-btn {
-  transition:
-    color 120ms ease,
-    transform 120ms ease;
-}
-.tp-copy-btn:hover {
-  color: var(--tp-accent, #00d4ff);
-}
-.tp-copy-btn:active {
-  transform: scale(0.92);
-}
-
-@keyframes tp-copied-pop {
-  0% {
-    opacity: 0;
-    transform: translateY(2px) scale(0.9);
-  }
-  30% {
-    opacity: 1;
-    transform: translateY(0) scale(1.05);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.tp-copied-badge {
-  animation: tp-copied-pop 0.25s ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
