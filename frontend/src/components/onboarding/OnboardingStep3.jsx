@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { theme } from "../../styles/theme";
-import { Field, Select, TextInput, OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { Field, Select, TextInput } from "../auth/fields";
+import { Button } from "@/components/base/buttons/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import { createSource } from "../../api/sources";
 import { getAgent } from "../../api/agents";
 import LocalSourcePicker from "../settings/LocalSourcePicker";
@@ -80,68 +81,47 @@ export default function OnboardingStep3({ onBack, agentId, platform = "windows" 
 
   return (
     <div>
-      <div
-        style={{
-          fontFamily: theme.font.mono,
-          fontSize: 13,
-          fontWeight: 600,
-          color: theme.color.accent,
-          letterSpacing: 1,
-        }}
-      >
-        STEP 3 OF 3
-      </div>
-      <h1 style={{ fontSize: 34, margin: `${theme.space[3]}px 0` }}>Choose what to collect</h1>
-      <p style={{ fontSize: 16, color: theme.color.textMuted, marginBottom: theme.space[7], maxWidth: 640 }}>
-        Start narrow. Every source you enable adds noise as well as coverage — you can add more once your rules are
+      <h1 className="m-0 text-title-1-semibold text-text-primary">Choose what to collect</h1>
+      <p className="mt-1 mb-6 max-w-2xl text-body-regular text-text-secondary">
+        Start narrow. Every source you enable adds noise as well as coverage; you can add more once your rules are
         tuned.
       </p>
 
-      <ErrorBanner>{error}</ErrorBanner>
-
-      <div style={{ display: "flex", gap: theme.space[3], marginBottom: theme.space[2] }}>
-        {["local", "remote"].map((m) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() => setMode(m)}
-            style={{
-              flex: 1,
-              padding: "13px 20px",
-              borderRadius: 999,
-              border: `1px solid ${mode === m ? theme.color.accent : theme.color.border}`,
-              background: mode === m ? "rgba(8, 144, 177, 0.1)" : "transparent",
-              color: theme.color.text,
-              cursor: "pointer",
-              fontSize: 15,
-              fontWeight: 600,
-            }}
-          >
-            {m === "local" ? "Local — this host" : "Remote — over network"}
-          </button>
-        ))}
-      </div>
-      <div style={{ fontSize: 13, color: theme.color.textFaint, marginBottom: theme.space[6] }}>{modeHint}</div>
-
-      {mode === "remote" && (
+      {error && (
         <div
-          style={{
-            background: theme.color.surface,
-            border: `1px solid ${theme.color.border}`,
-            borderRadius: theme.radius.md,
-            padding: theme.space[5],
-            marginBottom: theme.space[5],
+          role="alert"
+          className="mb-4 rounded-xl border border-status-rose-text/40 bg-status-rose-background px-3 py-2.5 text-body-regular text-status-rose-text"
+        >
+          {error}
+        </div>
+      )}
+
+      <div className="mb-1">
+        <SegmentedControl
+          aria-label="Where to collect from"
+          selectedKeys={[mode]}
+          onSelectionChange={(keys) => {
+            const next = [...keys][0];
+            if (next) setMode(String(next));
           }}
         >
+          <SegmentedControlItem id="local">Local: this host</SegmentedControlItem>
+          <SegmentedControlItem id="remote">Remote: over network</SegmentedControlItem>
+        </SegmentedControl>
+      </div>
+      <p className="mt-2 mb-5 text-body-2-regular text-text-tertiary">{modeHint}</p>
+
+      {mode === "remote" && (
+        <div className="mb-6 rounded-2xl border border-border-table bg-background-secondary-default p-5">
           <div className="tp-grid-2">
             <Field label="Protocol">
               <Select value={remote.protocol} onChange={(e) => setRemote({ ...remote, protocol: e.target.value })}>
                 <option value="ssh">SSH</option>
                 <option value="winrm" disabled>
-                  WinRM — coming soon
+                  WinRM (coming soon)
                 </option>
                 <option value="syslog" disabled>
-                  Syslog (UDP/TCP) — coming soon
+                  Syslog UDP/TCP (coming soon)
                 </option>
               </Select>
             </Field>
@@ -171,7 +151,7 @@ export default function OnboardingStep3({ onBack, agentId, platform = "windows" 
                 <option value="ssh_key">SSH private key</option>
                 <option value="password">Password</option>
                 <option value="kerberos" disabled>
-                  Kerberos — coming soon
+                  Kerberos (coming soon)
                 </option>
               </Select>
             </Field>
@@ -184,23 +164,15 @@ export default function OnboardingStep3({ onBack, agentId, platform = "windows" 
               />
             </Field>
           </div>
-          <div style={{ fontSize: 13, color: theme.color.textFaint, marginTop: theme.space[4] }}>
-            Credentials are encrypted at rest and never leave your workspace. Connection testing arrives with the real
-            collector in a later sprint.
-          </div>
+          <p className="mt-2 mb-0 text-body-2-regular text-text-tertiary">
+            Credentials are encrypted at rest and never leave your workspace. Connection testing isn&rsquo;t available
+            yet.
+          </p>
         </div>
       )}
 
       {mode === "local" && (
-        <div
-          style={{
-            background: theme.color.surface,
-            border: `1px solid ${theme.color.border}`,
-            borderRadius: theme.radius.md,
-            padding: theme.space[5],
-            marginBottom: theme.space[5],
-          }}
-        >
+        <div className="mb-6 rounded-2xl border border-border-table bg-background-secondary-default p-5">
           <LocalSourcePicker
             key={platform}
             platform={platform}
@@ -210,41 +182,16 @@ export default function OnboardingStep3({ onBack, agentId, platform = "windows" 
         </div>
       )}
 
-      <div className="tp-grid-3" style={{ marginBottom: theme.space[2] }}>
-        <Field label="Poll interval">
-          <Select disabled value="Real-time (tail)" onChange={() => {}}>
-            <option>Real-time (tail)</option>
-          </Select>
-        </Field>
-        <Field label="Batch size">
-          <Select disabled value="1,000 events" onChange={() => {}}>
-            <option>1,000 events</option>
-          </Select>
-        </Field>
-        <Field label="Retention">
-          <Select disabled value="30 days hot" onChange={() => {}}>
-            <option>30 days hot</option>
-          </Select>
-        </Field>
-      </div>
-      <div style={{ fontSize: 13, color: theme.color.textFaint, marginBottom: theme.space[6] }}>
-        Collector tuning (poll interval, batch size, retention) arrives with real log ingestion in a later sprint.
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <OutlineButton type="button" style={{ width: "auto" }} onClick={onBack}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Button variant="secondary" onClick={onBack}>
           Back
-        </OutlineButton>
-        <div style={{ display: "flex", alignItems: "center", gap: theme.space[4] }}>
-          <PrimaryButton
-            type="button"
-            style={{ width: "auto" }}
-            disabled={starting || (mode === "local" ? localSources.length === 0 : !remote.host || !remote.credential)}
-            onClick={startCollection}
-          >
-            {starting ? "Starting…" : "Start collection"}
-          </PrimaryButton>
-        </div>
+        </Button>
+        <Button
+          disabled={starting || (mode === "local" ? localSources.length === 0 : !remote.host || !remote.credential)}
+          onClick={startCollection}
+        >
+          {starting ? "Starting…" : "Start collection"}
+        </Button>
       </div>
     </div>
   );

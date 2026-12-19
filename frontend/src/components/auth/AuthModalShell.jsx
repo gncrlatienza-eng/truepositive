@@ -1,44 +1,41 @@
 import { Link } from "react-router-dom";
-import { theme } from "../../styles/theme";
-import LandingPage from "../../pages/LandingPage";
+import { ArrowLeft } from "lucide-react";
+import { cx } from "@/utils/cx";
 
-// Login and Signup-step-1 both render their form inside this — presented as
-// an overlay on top of the real landing page (blurred + dimmed behind it),
-// matching the marketing mockup's own modal treatment, rather than a plain
-// solid-color backdrop. The rest of onboarding (steps 2-3) stays the
-// existing full-page wizard, which needs more room than a modal fits.
-//
-// The backdrop renders a real second <LandingPage/> instance (not a screenshot)
-// so this looks correct even on a direct visit to /login, not just when
-// arriving by clicking through from "/" — fixed+overflow:hidden clips it to
-// one viewport-tall slice (the hero) regardless of its own internal scroll
-// listeners, and pointer-events:none keeps it purely decorative.
-export default function AuthModalShell({ children }) {
+// Login, sign-up (step 1) and the demo loader render inside this: the page's
+// near-black background with a faint glow, the wordmark, and one centered
+// card. It used to sit over a blurred second copy of the landing page; that
+// ran the whole landing simulation behind a form, so it is a plain surface now.
+export default function AuthModalShell({ children, wide = false }) {
   return (
-    <div className="tp-authmodal-shell" style={{ color: theme.color.text, fontFamily: theme.font.body }}>
-      <div className="tp-authmodal-backdrop" aria-hidden="true">
-        <LandingPage backdrop />
-      </div>
-      <div className="tp-authmodal-scrim" />
-
-      <div className="tp-authmodal-topbar">
-        <Link to="/" style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.01em", textDecoration: "none" }}>
-          <span style={{ color: theme.color.text }}>True</span>
-          <span style={{ color: theme.color.accent }}>Positive</span>
+    <div className="bui-scope relative flex min-h-screen flex-col bg-background-full text-text-primary">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(0_212_255/0.10),transparent)]"
+      />
+      <header className="relative flex items-center justify-between px-4 py-4 sm:px-8">
+        <Link to="/" className="text-title-3-medium text-text-primary no-underline">
+          True<span className="text-accent-400">Positive</span>
         </Link>
-      </div>
+        <Link
+          to="/"
+          className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-body-medium text-text-secondary no-underline hover:text-text-primary"
+        >
+          <ArrowLeft size={16} strokeWidth={1.6} aria-hidden="true" />
+          Back to site
+        </Link>
+      </header>
 
-      <div className="tp-authmodal-center">
-        <div className="tp-authmodal-card">
-          <Link to="/" className="tp-authmodal-close" aria-label="Close">
-            &times;
-          </Link>
-          {/* Only this inner body scrolls — see index.css's comment on
-              .tp-authmodal-card for why that's what keeps the close button
-              from scrolling away with a long form. */}
-          <div className="tp-authmodal-card-body">{children}</div>
+      <main className="relative flex flex-1 items-start justify-center px-4 pt-4 pb-12 sm:items-center sm:pt-0">
+        <div
+          className={cx(
+            "w-full rounded-2xl border border-border-table bg-background-secondary-default p-6 shadow-xl sm:p-8",
+            wide ? "max-w-2xl" : "max-w-md",
+          )}
+        >
+          {children}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

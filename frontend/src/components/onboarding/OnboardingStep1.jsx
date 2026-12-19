@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { wz } from "./onboardingTheme";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { Input } from "@/components/base/input/input";
+import { Select, SelectItem } from "@/components/base/select/select";
 
 const TEAM_SIZES = ["1-5 analysts", "6-20 analysts", "21-50 analysts", "51-100 analysts", "100+ analysts"];
 
+// 0 = empty, 1 = weak, 2 = ok, 3 = strong
 function strengthLevel(pw) {
   if (!pw) return 0;
   const hasLen = pw.length >= 8;
@@ -16,7 +20,11 @@ function strengthLevel(pw) {
   return 1;
 }
 
-const STRENGTH_COLOR = { 1: wz.error, 2: wz.warning, 3: wz.success };
+const STRENGTH = {
+  1: { label: "Weak", bar: "bg-status-rose-text" },
+  2: { label: "Good", bar: "bg-status-orange-text" },
+  3: { label: "Strong", bar: "bg-status-lime-text" },
+};
 
 function sanitizeSlug(v) {
   return v
@@ -26,58 +34,29 @@ function sanitizeSlug(v) {
     .slice(0, 32);
 }
 
-function SectionLabel({ children }) {
+function ShowHide({ shown, onToggle }) {
   return (
-    <div
-      style={{
-        fontSize: 13,
-        fontFamily: wz.font.mono,
-        fontWeight: 600,
-        color: "#8b95a5",
-        letterSpacing: 0.8,
-        textTransform: "uppercase",
-        marginBottom: 20,
-      }}
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={shown}
+      className="min-h-8 cursor-pointer border-0 bg-transparent px-1 text-body-2-medium text-text-secondary hover:text-text-primary"
     >
+      {shown ? "Hide" : "Show"}
+    </button>
+  );
+}
+
+function Group({ title, children }) {
+  return (
+    <fieldset className="m-0 flex flex-col gap-4 border-0 p-0">
+      <legend className="mb-3 p-0 text-headline-medium text-text-primary">{title}</legend>
       {children}
-    </div>
+    </fieldset>
   );
 }
 
-function FieldLabel({ htmlFor, children }) {
-  return (
-    <label
-      htmlFor={htmlFor}
-      style={{
-        display: "block",
-        fontSize: 15,
-        fontFamily: wz.font.sans,
-        fontWeight: 600,
-        color: wz.textSecondary,
-        marginBottom: 9,
-      }}
-    >
-      {children}
-    </label>
-  );
-}
-
-function HelperText({ error, children }) {
-  if (!children) return null;
-  return (
-    <div
-      style={{
-        fontSize: 13,
-        fontFamily: wz.font.sans,
-        color: error ? wz.error : "#9aa3af",
-        marginTop: 7,
-      }}
-    >
-      {error ? `✗ ${children}` : children}
-    </div>
-  );
-}
-
+// Step 1: the account and the workspace it belongs to, in one form.
 export default function OnboardingStep1({ onNext }) {
   const { signup } = useAuth();
   const [fullName, setFullName] = useState("");
@@ -93,7 +72,6 @@ export default function OnboardingStep1({ onNext }) {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [focusedField, setFocusedField] = useState(null);
   const [touched, setTouched] = useState({});
 
   const strength = strengthLevel(password);
@@ -102,7 +80,7 @@ export default function OnboardingStep1({ onNext }) {
     touched.confirmPassword && confirmPassword && confirmPassword !== password ? "Passwords don't match" : "";
   const slugError =
     touched.slug && slug && (slug.length < 3 || /^-|-$/.test(slug))
-      ? "3-32 characters, no leading/trailing hyphen"
+      ? "3-32 characters, no leading or trailing hyphen"
       : "";
 
   const canSubmit =
@@ -133,8 +111,6 @@ export default function OnboardingStep1({ onNext }) {
       });
       onNext();
     } catch (err) {
-      // No response at all means the request never reached the API (server
-      // asleep/unreachable, or blocked by CORS) -- not a form problem.
       if (!err.response) {
         setError(
           "Can't reach the server. Wait a minute and try again; if it keeps failing, the server address or CORS setting is wrong.",
@@ -142,7 +118,6 @@ export default function OnboardingStep1({ onNext }) {
         return;
       }
       const detail = err.response.data?.detail;
-      // FastAPI validation errors arrive as a list; show the first message.
       const firstIssue = Array.isArray(detail) ? detail[0]?.msg?.replace(/^Value error, /, "") : null;
       setError(typeof detail === "string" ? detail : firstIssue || "Check the form for errors and try again.");
     } finally {
@@ -152,288 +127,136 @@ export default function OnboardingStep1({ onNext }) {
 
   return (
     <div>
-      <div style={{ marginBottom: 36 }}>
-        <h1 style={{ fontSize: 38, fontWeight: 600, color: wz.textPrimary, fontFamily: wz.font.sans, margin: 0 }}>
-          Create your workspace
-        </h1>
-        <p style={{ fontSize: 16, color: "#a0a0a0", lineHeight: 1.5, marginTop: 10 }}>
-          Set up your first SOC environment. You can add teammates and new environments later.
-        </p>
-      </div>
+      <h1 className="m-0 text-title-1-semibold text-text-primary">Create your workspace</h1>
+      <p className="mt-1 mb-6 text-body-regular text-text-secondary">
+        Set up your first environment. You can add teammates later.
+      </p>
 
       {error && (
-        <div style={{ fontSize: 14, fontFamily: wz.font.sans, color: wz.error, marginBottom: 24 }}>✗ {error}</div>
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-status-rose-text/40 bg-status-rose-background px-3 py-2.5 text-body-regular text-status-rose-text"
+        >
+          {error}
+        </div>
       )}
 
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: 32, paddingBottom: 32, borderBottom: `1px solid ${wz.border}` }}>
-          <SectionLabel>YOUR IDENTITY</SectionLabel>
-
-          <div style={{ marginBottom: 20 }}>
-            <FieldLabel htmlFor="fullName">Full name</FieldLabel>
-            <input
-              id="fullName"
-              className="tp-wizard-input"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              onFocus={() => setFocusedField("fullName")}
-              onBlur={() => {
-                setFocusedField(null);
-                setTouched((t) => ({ ...t, fullName: true }));
-              }}
-              placeholder="Enter your full name"
+      <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+        <Group title="Your account">
+          <Input
+            label="Full name"
+            autoComplete="name"
+            value={fullName}
+            onChange={setFullName}
+            onBlur={() => setTouched((t) => ({ ...t, fullName: true }))}
+            isInvalid={!!nameError}
+            errorMessage={nameError}
+            placeholder="Your full name"
+          />
+          <Input
+            label="Work email"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={setEmail}
+            hint="Used to log in and receive alerts."
+            placeholder="you@company.com"
+          />
+          <div className="flex flex-col gap-2">
+            <Input
+              label="Password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              value={password}
+              onChange={setPassword}
+              hint={password ? undefined : "At least 8 characters, with upper and lower case and a number."}
+              placeholder="Choose a password"
+              trailingAddon={<ShowHide shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />}
             />
-            <HelperText error={!!nameError}>{nameError}</HelperText>
-          </div>
-
-          <div style={{ marginBottom: 20 }}>
-            <FieldLabel htmlFor="email">Work email</FieldLabel>
-            <input
-              id="email"
-              className="tp-wizard-input"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onFocus={() => setFocusedField("email")}
-              onBlur={() => setFocusedField(null)}
-              placeholder="Enter your work email"
-            />
-            <HelperText>Used to log in and receive alerts</HelperText>
-          </div>
-
-          <div style={{ marginBottom: 20 }}>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <div style={{ position: "relative" }}>
-              <input
-                id="password"
-                className="tp-wizard-input"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onFocus={() => setFocusedField("password")}
-                onBlur={() => setFocusedField(null)}
-                placeholder="Enter a password"
-                style={{ paddingRight: 66 }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                style={{
-                  position: "absolute",
-                  right: 6,
-                  top: 0,
-                  height: 52,
-                  padding: "0 12px",
-                  background: "none",
-                  border: "none",
-                  color: wz.textMuted,
-                  fontFamily: wz.font.sans,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-            {password ? (
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 9 }}>
-                {[1, 2, 3].map((i) => (
-                  <span
-                    key={i}
-                    style={{
-                      width: 7,
-                      height: 7,
-                      borderRadius: "50%",
-                      background: i <= strength ? STRENGTH_COLOR[strength] : wz.border,
-                    }}
-                  />
-                ))}
+            {password && (
+              <div className="flex items-center gap-2" aria-live="polite">
+                <span className="flex flex-1 gap-1" aria-hidden="true">
+                  {[1, 2, 3].map((i) => (
+                    <span
+                      key={i}
+                      className={`h-1 flex-1 rounded-full ${i <= strength ? STRENGTH[strength].bar : "bg-background-tertiary-default"}`}
+                    />
+                  ))}
+                </span>
+                <span className="text-body-2-regular text-text-secondary">{STRENGTH[strength].label}</span>
               </div>
-            ) : (
-              <HelperText>Min. 8 characters, with uppercase, lowercase, and a number.</HelperText>
             )}
           </div>
+          <Input
+            label="Confirm password"
+            type={showConfirmPassword ? "text" : "password"}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+            onBlur={() => setTouched((t) => ({ ...t, confirmPassword: true }))}
+            isInvalid={!!confirmError}
+            errorMessage={confirmError}
+            placeholder="Re-enter your password"
+            trailingAddon={<ShowHide shown={showConfirmPassword} onToggle={() => setShowConfirmPassword((v) => !v)} />}
+          />
+        </Group>
 
-          <div>
-            <FieldLabel htmlFor="confirmPassword">Confirm password</FieldLabel>
-            <div style={{ position: "relative" }}>
-              <input
-                id="confirmPassword"
-                className="tp-wizard-input"
-                type={showConfirmPassword ? "text" : "password"}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                onFocus={() => setFocusedField("confirmPassword")}
-                onBlur={() => {
-                  setFocusedField(null);
-                  setTouched((t) => ({ ...t, confirmPassword: true }));
-                }}
-                placeholder="Re-enter your password"
-                style={{ paddingRight: 66 }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword((v) => !v)}
-                style={{
-                  position: "absolute",
-                  right: 6,
-                  top: 0,
-                  height: 52,
-                  padding: "0 12px",
-                  background: "none",
-                  border: "none",
-                  color: wz.textMuted,
-                  fontFamily: wz.font.sans,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: "pointer",
-                }}
-              >
-                {showConfirmPassword ? "Hide" : "Show"}
-              </button>
-            </div>
-            <HelperText error={!!confirmError}>{confirmError}</HelperText>
-          </div>
-        </div>
+        <Group title="Your organization">
+          <Input
+            label="Organization name"
+            value={orgName}
+            onChange={setOrgName}
+            hint="Your company, hospital, agency or team."
+            placeholder="Organization name"
+          />
+          <Select
+            label="Team size"
+            popoverClassName="bui-scope"
+            selectedKey={teamSize}
+            onSelectionChange={(key) => key && setTeamSize(String(key))}
+          >
+            {TEAM_SIZES.map((size) => (
+              <SelectItem key={size} id={size}>
+                {size}
+              </SelectItem>
+            ))}
+          </Select>
+          <Input
+            label="Workspace name"
+            value={slug}
+            onChange={(v) => setSlug(sanitizeSlug(v))}
+            onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
+            isInvalid={!!slugError}
+            errorMessage={slugError}
+            hint="Lowercase letters, numbers and hyphens. Permanent: it can't be changed later."
+            placeholder="acme-corp"
+            leadingAddon={<span className="font-mono text-body-2-regular text-text-tertiary">truepositive.io/</span>}
+          />
+        </Group>
 
-        <div style={{ marginBottom: 32, paddingBottom: 32, borderBottom: `1px solid ${wz.border}` }}>
-          <SectionLabel>YOUR ORGANIZATION</SectionLabel>
-
-          <div style={{ marginBottom: 20 }}>
-            <FieldLabel htmlFor="orgName">Organization name</FieldLabel>
-            <input
-              id="orgName"
-              className="tp-wizard-input"
-              value={orgName}
-              onChange={(e) => setOrgName(e.target.value)}
-              placeholder="Enter your organization name"
-            />
-            <HelperText>Your company, hospital, agency, or team name.</HelperText>
-          </div>
-
-          <div style={{ marginBottom: 20 }}>
-            <FieldLabel htmlFor="teamSize">Team size</FieldLabel>
-            <select
-              id="teamSize"
-              className="tp-wizard-select"
-              value={teamSize}
-              onChange={(e) => setTeamSize(e.target.value)}
-              onFocus={() => setFocusedField("teamSize")}
-              onBlur={() => setFocusedField(null)}
-            >
-              {TEAM_SIZES.map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-            <HelperText>Helps us recommend features and capacity.</HelperText>
-          </div>
-
-          <div>
-            <FieldLabel htmlFor="slug">Workspace name</FieldLabel>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                border: `1px solid ${focusedField === "slug" ? wz.accent : wz.border}`,
-                borderRadius: 999,
-                padding: "0 24px",
-                height: 54,
-                boxShadow: focusedField === "slug" ? "0 0 0 3px rgba(6, 182, 212, 0.18)" : "none",
-                transition: "border-color 150ms ease, box-shadow 150ms ease",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: 16,
-                  fontFamily: wz.font.mono,
-                  color: "#8b95a5",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                truepositive.io/
-              </span>
-              <input
-                id="slug"
-                className="tp-wizard-input-mono"
-                value={slug}
-                onChange={(e) => setSlug(sanitizeSlug(e.target.value))}
-                onFocus={() => setFocusedField("slug")}
-                onBlur={() => {
-                  setFocusedField(null);
-                  setTouched((t) => ({ ...t, slug: true }));
-                }}
-                placeholder="e.g. acme-corp"
-                style={{
-                  border: "none",
-                  outline: "none",
-                  background: "transparent",
-                  flex: 1,
-                  height: 52,
-                  padding: 0,
-                  color: wz.textPrimary,
-                  fontWeight: 400,
-                }}
-              />
-            </div>
-            <HelperText error={!!slugError}>
-              {slugError || "Lowercase, alphanumeric, hyphens. Permanent—cannot change."}
-            </HelperText>
-          </div>
-        </div>
-
-        <div style={{ marginBottom: 20 }}>
-          <FieldLabel htmlFor="inviteCode">Invite code (if you have one)</FieldLabel>
-          <input
-            id="inviteCode"
-            className="tp-wizard-input"
+        <div className="flex flex-col gap-4">
+          <Input
+            label="Invite code (optional)"
             value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value)}
-            onFocus={() => setFocusedField("inviteCode")}
-            onBlur={() => setFocusedField(null)}
+            onChange={setInviteCode}
+            hint="Only needed if whoever invited you set one up."
             placeholder="Leave blank if you weren't given one"
           />
-          <HelperText>Only required if whoever invited you set one up.</HelperText>
+          <Checkbox isSelected={agreeTerms} onChange={setAgreeTerms}>
+            I agree to the terms and confirm I am authorized to collect security telemetry for this organization.
+          </Checkbox>
         </div>
 
-        <div style={{ marginBottom: 40, display: "flex", gap: 8, alignItems: "flex-start" }}>
-          <input
-            type="checkbox"
-            className="tp-wizard-checkbox"
-            checked={agreeTerms}
-            onChange={(e) => setAgreeTerms(e.target.checked)}
-            id="agree-terms"
-          />
-          <label
-            htmlFor="agree-terms"
-            style={{
-              fontSize: 14,
-              fontFamily: wz.font.sans,
-              color: wz.textSecondary,
-              lineHeight: 1.5,
-              cursor: "pointer",
-            }}
-          >
-            I agree to the <span className="tp-wizard-terms-link">terms</span> and confirm I am authorized to collect
-            security telemetry for this organization.
-          </label>
-        </div>
-
-        <button type="submit" className="tp-wizard-btn-primary" disabled={submitting || !canSubmit}>
-          {submitting && <span className="tp-wizard-spinner" />}
-          {submitting ? "Creating…" : "Create workspace"}
-        </button>
-
-        <div
-          style={{ textAlign: "center", marginTop: 18, fontSize: 14, fontFamily: wz.font.sans, color: wz.textMuted }}
-        >
-          Already have an account?{" "}
-          <Link to="/login" style={{ color: wz.accent }}>
-            Log in
-          </Link>
+        <div className="flex flex-col gap-3">
+          <Button type="submit" className="w-full" disabled={submitting || !canSubmit}>
+            {submitting ? "Creating…" : "Create workspace"}
+          </Button>
+          <p className="m-0 text-center text-body-regular text-text-secondary">
+            Already have an account?{" "}
+            <Link to="/login" className="text-accent-400">
+              Log in
+            </Link>
+          </p>
         </div>
       </form>
     </div>
