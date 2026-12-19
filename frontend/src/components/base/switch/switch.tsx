@@ -154,6 +154,8 @@ export function Switch({ className, children, size = "md", shape = "pill", ref, 
       className={(state) =>
         cx(
           "group inline-flex items-center gap-2 select-none",
+          // 24px track: on phones grow the pointer target to 32px.
+          "max-sm:relative max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-1 max-sm:after:content-['']",
           state.isDisabled ? "cursor-not-allowed" : "cursor-pointer",
           typeof className === "function" ? className(state) : className,
         )

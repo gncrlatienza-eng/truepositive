@@ -31,7 +31,7 @@ function UserMenu({ isPhone }) {
     <Dropdown>
       <DropdownTrigger
         aria-label="Account menu"
-        className="flex items-center gap-2.5 rounded-full border-0 bg-transparent p-0 text-text-primary"
+        className="flex items-center gap-2.5 rounded-full border-0 bg-transparent p-0 text-text-primary max-sm:min-h-8 max-sm:min-w-8 max-sm:justify-center"
       >
         <Avatar size="lg" initials={(user?.full_name || "?").slice(0, 1).toUpperCase()} />
         {!isPhone && (
@@ -120,7 +120,11 @@ export default function TopBar({
             <PanelLeft size={18} strokeWidth={1.6} aria-hidden="true" />
           </button>
         )}
-        <Link to="/app" className="flex items-center gap-2.5 text-text-primary no-underline">
+        <Link
+          to="/app"
+          aria-label={isPhone ? "TruePositive, Overview" : undefined}
+          className="flex items-center gap-2.5 text-text-primary no-underline max-sm:min-h-8 max-sm:min-w-8 max-sm:justify-center"
+        >
           <img src="/tp-logo.png" alt="" width={30} height={30} className="shrink-0" />
           {!isPhone && (
             <span className="text-title-3-medium whitespace-nowrap">

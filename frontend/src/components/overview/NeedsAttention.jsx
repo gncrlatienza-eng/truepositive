@@ -134,11 +134,21 @@ export function NeedsAttention({ queue, criticalCount, agentId, refreshKey, onOp
                     onKeyDown={(e) => e.stopPropagation()}
                   >
                     {a.status === "open" && (
-                      <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "ack")}>
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        className="max-sm:min-h-8"
+                        onClick={() => onQuickAction?.(a.id, "ack")}
+                      >
                         Acknowledge
                       </Button>
                     )}
-                    <Button variant="secondary" size="xs" onClick={() => onQuickAction?.(a.id, "resolved")}>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      className="max-sm:min-h-8"
+                      onClick={() => onQuickAction?.(a.id, "resolved")}
+                    >
                       Resolve
                     </Button>
                   </span>

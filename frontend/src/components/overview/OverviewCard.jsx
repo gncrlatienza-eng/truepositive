@@ -52,7 +52,7 @@ export function CardAction({ onPress, children }) {
     <button
       type="button"
       onClick={onPress}
-      className="cursor-pointer rounded-md border-0 bg-transparent px-1.5 py-0.5 text-body-medium text-accent-400 outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+      className="inline-flex min-h-6 cursor-pointer items-center rounded-md border-0 bg-transparent px-1.5 py-0.5 text-body-medium text-accent-400 max-sm:min-h-8 outline-none hover:text-accent-300 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
     >
       {children}
     </button>
