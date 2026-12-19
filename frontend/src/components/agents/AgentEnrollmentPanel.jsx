@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { theme } from "../../styles/theme";
-import { OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { Button } from "@/components/base/buttons/button";
+import { cx } from "@/utils/cx";
 import { createAgent, getAgent } from "../../api/agents";
 import { formatFullTimestamp } from "../../utils/format";
 import { apiErrorMessage } from "../../utils/api";
@@ -86,99 +86,87 @@ export default function AgentEnrollmentPanel({ onAgentCreated, onConnected, allo
   }, [connected]);
 
   return (
-    <div>
-      <ErrorBanner>{error}</ErrorBanner>
+    <div className="bui-scope flex flex-col gap-5">
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-status-rose-text/40 bg-status-rose-background px-3 py-2.5 text-body-regular text-status-rose-text"
+        >
+          {error}
+        </div>
+      )}
 
-      <div className="tp-grid-4" style={{ marginBottom: theme.space[6] }}>
-        {PLATFORMS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            disabled={!!agent}
-            onClick={() => setPlatform(p.id)}
-            style={{
-              padding: theme.space[4],
-              borderRadius: theme.radius.md,
-              border: `1px solid ${platform === p.id ? theme.color.accent : theme.color.border}`,
-              background: platform === p.id ? "rgba(8, 144, 177, 0.1)" : theme.color.surface,
-              color: theme.color.text,
-              cursor: agent ? "default" : "pointer",
-              textAlign: "left",
-              opacity: agent && platform !== p.id ? 0.5 : 1,
-            }}
-          >
-            <div style={{ fontWeight: 600, fontSize: 16 }}>{p.label}</div>
-            <div style={{ fontSize: 13, color: theme.color.textMuted, marginTop: 4 }}>{p.detail}</div>
-          </button>
-        ))}
+      <div role="radiogroup" aria-label="Platform" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {PLATFORMS.map((p) => {
+          const selected = platform === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={!!agent}
+              onClick={() => setPlatform(p.id)}
+              className={cx(
+                "min-h-14 rounded-xl border p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+                selected
+                  ? "border-border-focus-ring bg-background-secondary-hover"
+                  : "border-border-table bg-background-secondary-default hover:bg-background-secondary-hover",
+                agent ? "cursor-default" : "cursor-pointer",
+                agent && !selected && "opacity-50",
+              )}
+            >
+              <div className="text-body-medium text-text-primary">{p.label}</div>
+              <div className="text-body-2-regular text-text-tertiary">{p.detail}</div>
+            </button>
+          );
+        })}
       </div>
 
       {!agent ? (
-        <div
-          style={{
-            background: theme.color.surface,
-            border: `1px solid ${theme.color.border}`,
-            borderRadius: theme.radius.md,
-            padding: theme.space[6],
-            marginBottom: theme.space[5],
-          }}
-        >
-          <h3 style={{ margin: 0, marginBottom: theme.space[4], fontSize: 18 }}>Enrollment credentials</h3>
-          <PrimaryButton type="button" style={{ width: "auto" }} disabled={creating} onClick={handleGenerate}>
+        <section className="rounded-2xl border border-border-table bg-background-secondary-default p-5">
+          <h3 className="m-0 mb-3 text-headline-medium text-text-primary">Enrollment credentials</h3>
+          <Button disabled={creating} onClick={handleGenerate}>
             {creating ? "Generating…" : "Generate enrollment credentials"}
-          </PrimaryButton>
-        </div>
+          </Button>
+        </section>
       ) : (
-        <div style={{ marginBottom: theme.space[5] }}>
-          <AgentCredentialsCard agent={agent} enrollmentKey={enrollmentKey} platform={platform} />
-        </div>
+        <AgentCredentialsCard agent={agent} enrollmentKey={enrollmentKey} platform={platform} />
       )}
 
       {agent && (
         <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: theme.space[3],
-            padding: theme.space[4],
-            borderRadius: theme.radius.md,
-            border: `1px solid ${connected ? theme.color.severity.ok : theme.color.severity.high}`,
-          }}
+          className={cx(
+            "flex flex-wrap items-center gap-3 rounded-xl border p-4",
+            connected ? "border-status-lime-text/50" : "border-border-table",
+          )}
         >
           <span
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: "50%",
-              background: connected ? theme.color.severity.ok : theme.color.severity.high,
-              flexShrink: 0,
-            }}
+            aria-hidden="true"
+            className={cx(
+              "size-2.5 shrink-0 rounded-full",
+              connected ? "bg-status-lime-text" : "bg-status-orange-text",
+            )}
           />
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 16, fontWeight: 600 }}>
+          <div className="min-w-0 flex-1 basis-60">
+            <div className="text-body-medium text-text-primary">
               {connected ? "Agent connected" : "Waiting for first heartbeat"}
             </div>
-            <div
-              style={{
-                fontSize: 13,
-                color: theme.color.textMuted,
-                fontFamily: connected ? theme.font.mono : theme.font.body,
-              }}
-            >
+            <div className={cx("text-body-2-regular text-text-secondary", connected && "font-mono")}>
               {connected
                 ? `${agent.hostname} · last heartbeat ${agent.last_seen_at ? formatFullTimestamp(agent.last_seen_at) : "just now"}`
                 : "Run the command above. The agent checks in within about 30 seconds."}
             </div>
           </div>
           {!connected && (
-            <OutlineButton type="button" style={{ width: "auto" }} onClick={refetchAgent}>
+            <Button variant="secondary" onClick={refetchAgent}>
               Verify connection
-            </OutlineButton>
+            </Button>
           )}
           {allowReset && (
-            <OutlineButton type="button" style={{ width: "auto" }} onClick={handleReset}>
+            <Button variant="secondary" onClick={handleReset}>
               Deploy another agent
-            </OutlineButton>
+            </Button>
           )}
         </div>
       )}
