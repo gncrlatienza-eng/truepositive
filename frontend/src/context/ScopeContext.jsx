@@ -1,19 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { listAgents } from "../api/agents";
 
 const STORAGE_KEY = "tp_scope";
 export const ALL_SCOPE = { mode: "all" };
-
-// Timing/phase sequence ported from reference/"Scope Switcher.dc (1).html"'s
-// Component.pick() — an "in" phase (overlay fades up), a "swap" phase at
-// 420ms (the real scope value actually changes here, and the from/to icon
-// and label crossfade), "out" at 2150ms (overlay fades away), "idle" at
-// 2600ms (fully hidden again). Kept as the mockup's own numbers rather than
-// inventing new ones — they're tuned so the crossfade has room to read
-// clearly before the overlay clears.
-const PHASE_SWAP_MS = 420;
-const PHASE_OUT_MS = 2150;
-const PHASE_IDLE_MS = 2600;
 
 function loadStoredScope() {
   try {
@@ -64,11 +53,10 @@ const ScopeContext = createContext({
   setScope: () => {},
   agents: [],
   refreshAgents: () => {},
-  transition: { phase: "idle", fromId: "all", toId: "all" },
 });
 
 // Which device (or "all machines") Overview/Logs/Alerts are currently
-// scoped to — set via the ScopeSwitcher radial menu (see that component).
+// scoped to — set via the top-bar machine picker (components/layout/DeviceScope.jsx).
 // Persisted in sessionStorage, not localStorage, so it survives a refresh
 // within the tab but resets for a fresh session — the same session-only
 // scoping choice already made for the JWT itself, not a new pattern.
@@ -80,8 +68,6 @@ export function ScopeProvider({ children }) {
   const [scope, setScopeState] = useState(loadStoredScope);
   const [agents, setAgents] = useState([]);
   const [agentsLoaded, setAgentsLoaded] = useState(false);
-  const [transition, setTransition] = useState({ phase: "idle", fromId: "all", toId: "all" });
-  const timersRef = useRef([]);
 
   // Exposed so ScopeSwitcher can pick up a just-deployed relay child (or a
   // freshly marked-primary hub) immediately, without waiting on a page
@@ -120,40 +106,21 @@ export function ScopeProvider({ children }) {
     }
   }, [agents, agentsLoaded, scope]);
 
-  useEffect(() => () => timersRef.current.forEach(window.clearTimeout), []);
-
-  function after(ms, fn) {
-    timersRef.current.push(window.setTimeout(fn, ms));
-  }
-
+  // Applies at once: the top-bar machine picker shows the choice and the
+  // pages reload their data. (An earlier 2.6s full-screen transition blocked
+  // the app for a one-click choice.)
   function setScope(next) {
-    const toId = scopeId(next);
-    const fromId = scopeId(scope);
-    if (toId === fromId) return; // re-picking the current scope is a no-op, matches the mockup's own pick()
-
-    timersRef.current.forEach(window.clearTimeout);
-    timersRef.current = [];
-
-    setTransition({ phase: "in", fromId, toId });
-    after(PHASE_SWAP_MS, () => {
-      setScopeState(next);
-      try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // Best-effort — a private-browsing tab with storage disabled just
-        // won't remember the choice past this page load; nothing else breaks.
-      }
-      setTransition((t) => ({ ...t, phase: "swap" }));
-    });
-    after(PHASE_OUT_MS, () => setTransition((t) => ({ ...t, phase: "out" })));
-    after(PHASE_IDLE_MS, () => setTransition((t) => ({ ...t, phase: "idle" })));
+    if (scopeId(next) === scopeId(scope)) return; // re-picking the current scope is a no-op
+    setScopeState(next);
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Best-effort: a private-browsing tab with storage disabled just won't
+      // remember the choice past this page load; nothing else breaks.
+    }
   }
 
-  return (
-    <ScopeContext.Provider value={{ scope, setScope, agents, refreshAgents, transition }}>
-      {children}
-    </ScopeContext.Provider>
-  );
+  return <ScopeContext.Provider value={{ scope, setScope, agents, refreshAgents }}>{children}</ScopeContext.Provider>;
 }
 
 export function useScope() {

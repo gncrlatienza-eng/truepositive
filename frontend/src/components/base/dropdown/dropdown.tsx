@@ -77,6 +77,8 @@ const DropdownVariantContext = createContext<DropdownVariant>("comfortable");
 interface DropdownContextValue {
   triggerRef: RefObject<HTMLButtonElement | null>;
   popoverRef: RefObject<HTMLElement | null>;
+  // TruePositive: lets a row close the menu after it is chosen.
+  close: () => void;
 }
 
 const DropdownContext = createContext<DropdownContextValue | null>(null);
@@ -113,7 +115,7 @@ export function Dropdown({ isOpen: controlledOpen, onOpenChange, children }: Dro
   const allowOpenChange = useTriggerToggle(isOpen, triggerRef);
 
   return (
-    <DropdownContext.Provider value={{ triggerRef, popoverRef }}>
+    <DropdownContext.Provider value={{ triggerRef, popoverRef, close: () => setOpen(false) }}>
       <AriaDialogTrigger isOpen={isOpen} onOpenChange={(o) => allowOpenChange(o) && setOpen(o)}>
         {children}
       </AriaDialogTrigger>
@@ -222,11 +224,16 @@ export interface DropdownItemProps {
  */
 export function DropdownItem({ selected, onSelect, className, children }: DropdownItemProps) {
   const compact = useContext(DropdownVariantContext) === "compact";
+  const dropdown = useContext(DropdownContext);
   return (
     <button
       type="button"
       aria-pressed={selected}
-      onClick={onSelect}
+      onClick={() => {
+        onSelect?.();
+        // TruePositive: choosing a row closes the menu.
+        dropdown?.close();
+      }}
       className={cx(
         MENU_ITEM,
         compact && MENU_ITEM_COMPACT,

@@ -4,10 +4,11 @@ import { theme } from "../../styles/theme";
 import { useAuth } from "../../context/AuthContext";
 import { getCriticalPanel } from "../../api/dashboard";
 import { ErrorBoundary } from "../common/ErrorBoundary";
-import ScopeSwitcher from "../ScopeSwitcher/ScopeSwitcher";
+import AppCommandPalette from "./AppCommandPalette";
 import TopBar from "./TopBar";
 import Sidebar, { NavList } from "./Sidebar";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { Drawer, DrawerBody, DrawerHeader } from "@/components/base/drawer/drawer";
 
 const SIDEBAR_COLLAPSED_KEY = "tp_sidebar_collapsed";
@@ -25,7 +26,11 @@ export default function AppShell() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
   const [criticalCount, setCriticalCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const isPhone = useIsPhone();
+  // Between phone and wide desktop the rail stays collapsed to leave room
+  // for the page; the toggle returns at 1024px.
+  const isTablet = useMediaQuery("(min-width: 768px) and (max-width: 1023px)");
   const location = useLocation();
 
   useEffect(() => {
@@ -42,22 +47,36 @@ export default function AppShell() {
   }, []);
 
   const { user } = useAuth();
-  const railW = isPhone ? 0 : collapsed ? RAIL_WIDTH_COLLAPSED : RAIL_WIDTH_EXPANDED;
+  const railCollapsed = collapsed || isTablet;
+  const railW = isPhone ? 0 : railCollapsed ? RAIL_WIDTH_COLLAPSED : RAIL_WIDTH_EXPANDED;
+
+  // Ctrl/Cmd+B toggles the rail, as in most app sidebars.
+  useEffect(() => {
+    function onKeyDown(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b" && !isPhone && !isTablet) {
+        e.preventDefault();
+        setCollapsed((c) => !c);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isPhone, isTablet]);
 
   return (
     <div style={{ height: "100vh", overflow: "hidden", background: theme.color.background, color: theme.color.text }}>
-      <TopBar isPhone={isPhone} onOpenMenu={() => setMenuOpen(true)} />
+      <TopBar isPhone={isPhone} onOpenMenu={() => setMenuOpen(true)} onOpenSearch={() => setSearchOpen(true)} />
       {isPhone ? (
         <Drawer isOpen={menuOpen} onOpenChange={setMenuOpen} placement="start" size="sm" className="bui-scope">
           <DrawerHeader title="Menu" closeLabel="Close menu" />
           <DrawerBody>
-            <NavList criticalCount={criticalCount} onNavigate={() => setMenuOpen(false)} />
+            <NavList touch withSettings criticalCount={criticalCount} onNavigate={() => setMenuOpen(false)} />
           </DrawerBody>
         </Drawer>
       ) : (
         <Sidebar
           railW={railW}
-          collapsed={collapsed}
+          collapsed={railCollapsed}
+          canToggle={!isTablet}
           criticalCount={criticalCount}
           onToggleSidebar={() => setCollapsed((c) => !c)}
         />
@@ -97,7 +116,7 @@ export default function AppShell() {
           <Outlet />
         </ErrorBoundary>
       </div>
-      <ScopeSwitcher />
+      <AppCommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   );
 }
