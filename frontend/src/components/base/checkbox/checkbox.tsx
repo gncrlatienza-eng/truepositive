@@ -36,6 +36,7 @@ export interface CheckboxProps extends Omit<AriaCheckboxProps, "children"> {
 
 export function Checkbox({ className, children, size = "md", ref, ...props }: CheckboxProps) {
   const s = checkboxSizes[size];
+  const hasLabel = children !== undefined && children !== null;
 
   return (
     <AriaCheckbox
@@ -46,6 +47,9 @@ export function Checkbox({ className, children, size = "md", ref, ...props }: Ch
           "group inline-flex items-center select-none",
           s.gap,
           state.isDisabled ? "cursor-not-allowed" : "cursor-pointer",
+          // No label text means the clickable area is just the 16px glyph (row and
+          // select-all checkboxes). Grow the pointer target to 24px, 32px on phones.
+          !hasLabel && "relative after:absolute after:-inset-1 after:content-[''] max-sm:after:-inset-2",
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -53,9 +57,7 @@ export function Checkbox({ className, children, size = "md", ref, ...props }: Ch
       {(state) => (
         <>
           <CheckboxGlyph state={state} size={size} />
-          {children !== undefined && children !== null && (
-            <span className={cx(s.label, "text-text-primary")}>{children}</span>
-          )}
+          {hasLabel && <span className={cx(s.label, "text-text-primary")}>{children}</span>}
         </>
       )}
     </AriaCheckbox>
