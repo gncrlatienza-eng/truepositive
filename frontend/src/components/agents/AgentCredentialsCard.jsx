@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { theme } from "../../styles/theme";
-import { OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import { CopyButton } from "../common/CopyButton";
+import { cx } from "@/utils/cx";
 import { externalApiUrl } from "../../utils/api";
 import { downloadWindowsAgent, downloadWindowsInstaller } from "../../utils/agentDownload";
 
@@ -13,36 +15,6 @@ function formatExpiryBadge(expiresAt) {
   return `Expires in ${Math.max(1, Math.floor(ms / 60_000))}m`;
 }
 
-const codeCellStyle = {
-  fontFamily: theme.font.mono,
-  fontSize: 14,
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-};
-
-const cmdBoxStyle = {
-  background: theme.color.background,
-  border: `1px solid ${theme.color.border}`,
-  borderRadius: theme.radius.sm,
-  padding: theme.space[4],
-  fontFamily: theme.font.mono,
-  fontSize: 14,
-  color: theme.color.text,
-  overflowX: "auto",
-  whiteSpace: "nowrap",
-};
-
-// The "Enrollment credentials" card: Server URL / Agent ID / Key (reveal +
-// copy) plus platform-specific install instructions. Shared by the
-// just-generated flow (AgentEnrollmentPanel) and Settings -> Sources' agent
-// list, which renders this for any still-pending, unexpired agent using
-// Agent.enrollment_key — the backend keeps that decryptable for the same
-// 24h window, so closing the "deploy an agent" panel no longer strands you
-// without a way to see the credentials again.
-// `embedded` drops the card's own border/background for use inside a
-// container that already provides one (the Settings agent row), avoiding a
-// double-boxed look.
 export default function AgentCredentialsCard({ agent, enrollmentKey, platform, embedded = false }) {
   const [revealKey, setRevealKey] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -67,150 +39,108 @@ export default function AgentCredentialsCard({ agent, enrollmentKey, platform, e
     }
   }
 
+  const mask = "•".repeat(20);
+
+  const rows = [
+    { label: "Server URL", value: serverUrl, copy: serverUrl },
+    { label: "Agent ID", value: agent.id, copy: agent.id },
+    {
+      label: "Enrollment key",
+      value: revealKey ? enrollmentKey : mask,
+      copy: enrollmentKey,
+      toggle: true,
+    },
+  ];
+
   return (
     <div
-      style={
-        embedded
-          ? {}
-          : {
-              background: theme.color.surface,
-              border: `1px solid ${theme.color.border}`,
-              borderRadius: theme.radius.md,
-              padding: theme.space[6],
-            }
-      }
+      className={cx(
+        "bui-scope flex flex-col gap-4",
+        !embedded && "rounded-2xl border border-border-table bg-background-secondary-default p-5",
+      )}
     >
-      <ErrorBanner>{error}</ErrorBanner>
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: theme.space[4],
-        }}
-      >
-        <h3 style={{ margin: 0, fontSize: 18 }}>Enrollment credentials</h3>
-        <span
-          style={{
-            fontSize: 11,
-            color: theme.color.severity.high,
-            border: `1px solid ${theme.color.severity.high}`,
-            borderRadius: 999,
-            padding: "2px 8px",
-          }}
-        >
-          {formatExpiryBadge(agent.enrollment_expires_at)}
-        </span>
-      </div>
-
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "120px minmax(0, 1fr) auto",
-          gap: theme.space[4],
-          alignItems: "center",
-          marginBottom: theme.space[4],
-        }}
-      >
-        <span style={{ fontSize: 14, color: theme.color.textMuted }}>Server URL</span>
-        <code style={codeCellStyle}>{serverUrl}</code>
-        <OutlineButton
-          type="button"
-          style={{ width: "auto", padding: "4px 10px", fontSize: 12 }}
-          onClick={() => navigator.clipboard?.writeText(serverUrl)}
-        >
-          Copy
-        </OutlineButton>
-
-        <span style={{ fontSize: 14, color: theme.color.textMuted }}>Agent ID</span>
-        <code style={codeCellStyle}>{agent.id}</code>
-        <OutlineButton
-          type="button"
-          style={{ width: "auto", padding: "4px 10px", fontSize: 12 }}
-          onClick={() => navigator.clipboard?.writeText(agent.id)}
-        >
-          Copy
-        </OutlineButton>
-
-        <span style={{ fontSize: 14, color: theme.color.textMuted }}>Enrollment key</span>
-        <code style={codeCellStyle}>{revealKey ? enrollmentKey : "•".repeat(20)}</code>
-        {/* Copy works while hidden: selecting the masked text copies the dots, not the key. */}
-        <div style={{ display: "flex", gap: theme.space[2] }}>
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "4px 10px", fontSize: 12 }}
-            onClick={() => navigator.clipboard?.writeText(enrollmentKey)}
-          >
-            Copy
-          </OutlineButton>
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "4px 10px", fontSize: 12 }}
-            onClick={() => setRevealKey((v) => !v)}
-          >
-            {revealKey ? "Hide" : "Reveal"}
-          </OutlineButton>
+      {error && (
+        <div role="alert" className="text-body-regular text-status-rose-text">
+          {error}
         </div>
+      )}
+
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="m-0 text-headline-medium text-text-primary">Enrollment credentials</h3>
+        <Chip variant="bold" color="orange">
+          {formatExpiryBadge(agent.enrollment_expires_at)}
+        </Chip>
       </div>
+
+      <dl className="m-0 flex flex-col gap-2">
+        {rows.map((r) => (
+          <div
+            key={r.label}
+            className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border-table bg-background-primary-default px-3 py-2"
+          >
+            <dt className="w-28 shrink-0 text-body-2-regular text-text-tertiary">{r.label}</dt>
+            <dd className="m-0 min-w-0 flex-1 basis-40 truncate font-mono text-body-regular text-text-primary">
+              {r.value}
+            </dd>
+            <span className="flex items-center gap-1">
+              {/* Copy works while hidden: selecting the masked text would copy the dots. */}
+              <CopyButton value={r.copy} label={`Copy ${r.label.toLowerCase()}`} />
+              {r.toggle && (
+                <Button variant="secondary" size="small" onClick={() => setRevealKey((v) => !v)}>
+                  {revealKey ? "Hide" : "Reveal"}
+                </Button>
+              )}
+            </span>
+          </div>
+        ))}
+      </dl>
 
       {platform === "windows" ? (
         <>
-          <PrimaryButton
-            type="button"
-            style={{ width: "auto", marginBottom: theme.space[3] }}
-            onClick={downloadWindowsInstaller}
-          >
+          <Button className="self-start" onClick={downloadWindowsInstaller}>
             Download agent installer for Windows
-          </PrimaryButton>
-          <div style={{ fontSize: 13, color: theme.color.textFaint, marginBottom: theme.space[3] }}>
-            Runs a normal Windows installer — license terms, install location, Start Menu shortcut, and a proper
-            uninstaller under Settings → Apps. After installing, open the app and paste in the Server URL, Agent ID, and
-            Enrollment key above.
-          </div>
-          <div
-            style={{
-              fontSize: 12,
-              color: theme.color.textFaint,
-              background: theme.color.background,
-              border: `1px solid ${theme.color.border}`,
-              borderRadius: theme.radius.sm,
-              padding: theme.space[3],
-              marginBottom: theme.space[3],
-            }}
-          >
-            Windows may show a &quot;Windows protected your PC&quot; warning before the installer runs — that&apos;s
-            because this installer isn&apos;t code-signed yet, not a sign anything is wrong. Click{" "}
-            <strong>More info</strong> → <strong>Run anyway</strong> to continue.
-          </div>
-          <details>
-            <summary style={{ cursor: "pointer", fontSize: 13, color: theme.color.textMuted }}>
+          </Button>
+          <p className="m-0 text-body-2-regular text-text-secondary">
+            A normal Windows installer: license terms, install location, a Start Menu shortcut and an uninstaller under
+            Settings → Apps. After installing, open the app and paste in the Server URL, Agent ID and Enrollment key
+            above.
+          </p>
+          <p className="m-0 rounded-xl border border-border-table bg-background-primary-default p-3 text-body-2-regular text-text-secondary">
+            Windows may show a &quot;Windows protected your PC&quot; warning before the installer runs. That&apos;s
+            because the installer isn&apos;t code-signed yet, not a sign anything is wrong. Choose{" "}
+            <strong>More info</strong>, then <strong>Run anyway</strong>.
+          </p>
+          <details className="group">
+            <summary className="cursor-pointer text-body-medium text-text-secondary outline-none hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring">
               Advanced: portable .exe or run manually via Python
             </summary>
-            <div style={{ marginTop: theme.space[3] }}>
-              <OutlineButton
-                type="button"
-                style={{ width: "auto", marginBottom: theme.space[3] }}
+            <div className="mt-3 flex flex-col gap-3">
+              <Button
+                variant="secondary"
+                className="self-start"
                 disabled={downloading}
                 onClick={handleDownloadWindowsAgent}
               >
                 {downloading ? "Preparing download…" : "Download pre-configured .exe (no installer)"}
-              </OutlineButton>
-              <div style={{ fontSize: 13, color: theme.color.textFaint, marginBottom: theme.space[3] }}>
-                Downloads <code>truepositive-agent.exe</code> directly, already configured for this agent — nothing to
-                paste, but no Start Menu entry or uninstaller either. Same unsigned-binary SmartScreen warning as above
-                applies here too.
+              </Button>
+              <p className="m-0 text-body-2-regular text-text-secondary">
+                Downloads <code>truepositive-agent.exe</code>, already configured for this agent: nothing to paste, but
+                no Start Menu entry or uninstaller. The same SmartScreen warning applies.
+              </p>
+              <div className="overflow-x-auto rounded-xl border border-border-table bg-background-primary-default p-3 font-mono text-body-2-regular whitespace-nowrap text-text-primary">
+                $ {installCmd}
               </div>
-              <div style={cmdBoxStyle}>$ {installCmd}</div>
             </div>
           </details>
         </>
       ) : (
         <>
-          <div style={{ fontSize: 13, color: theme.color.textFaint, marginBottom: theme.space[3] }}>
-            A packaged installer for {platform} is a future release — run this manually for now:
+          <p className="m-0 text-body-2-regular text-text-secondary">
+            A packaged installer for {platform} is a future release. Run this manually for now:
+          </p>
+          <div className="overflow-x-auto rounded-xl border border-border-table bg-background-primary-default p-3 font-mono text-body-2-regular whitespace-nowrap text-text-primary">
+            $ {installCmd}
           </div>
-          <div style={cmdBoxStyle}>$ {installCmd}</div>
         </>
       )}
     </div>
