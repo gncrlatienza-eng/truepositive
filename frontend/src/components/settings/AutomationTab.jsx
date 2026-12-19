@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
+import { MoreHorizontal } from "lucide-react";
 import { deletePlaybook, listPlaybooks, updatePlaybook } from "../../api/playbooks";
-import { OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { ErrorBanner } from "../auth/fields";
 import ConfirmModal from "../common/ConfirmModal";
 import PlaybookFormModal from "./PlaybookFormModal";
-import { Badge } from "../common/Badge";
-import { useDelayedHover } from "../../hooks/useDelayedHover";
+import { Button } from "@/components/base/buttons/button";
+import { Checkbox } from "@/components/base/checkbox/checkbox";
+import {
+  Dropdown,
+  DropdownGroup,
+  DropdownItem,
+  DropdownPopover,
+  DropdownTrigger,
+} from "@/components/base/dropdown/dropdown";
+import { SearchField } from "@/components/base/search-field/search-field";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
+import { Switch } from "@/components/base/switch/switch";
 
 function triggerSummary(pb) {
   const parts = [];
@@ -18,83 +28,46 @@ function actionSummary(pb) {
   const a = pb.actions || {};
   const active = [];
   if (a.auto_create_incident) active.push("create incident");
-  if (a.block_ip) active.push("block IP (stub)");
-  if (a.disable_account) active.push("disable account (stub)");
-  if (a.slack_notify) active.push("Slack notify (stub)");
+  if (a.block_ip) active.push("block IP (logged only)");
+  if (a.disable_account) active.push("disable account (logged only)");
+  if (a.slack_notify) active.push("Slack notify (logged only)");
   return active.length ? active.join(", ") : "No actions";
 }
 
-function PlaybookRow({ playbook: pb, selected, onToggleSelected, onEdit, onDelete, delayMs }) {
-  const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
+function PlaybookRow({ playbook: pb, selected, onToggleSelected, onToggleEnabled, onEdit, onDelete }) {
   return (
-    <div
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={["tp-intel-card-in", hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
-      style={{
-        animationDelay: `${delayMs}ms`,
-        display: "flex",
-        alignItems: "flex-start",
-        gap: theme.space[3],
-        padding: theme.space[3],
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.md,
-        background: theme.color.surface,
-        opacity: pb.enabled ? 1 : 0.6,
-      }}
-    >
-      <input type="checkbox" checked={selected} onChange={() => onToggleSelected(pb.id)} style={{ marginTop: 3 }} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: theme.space[2],
-            marginBottom: 4,
-          }}
-        >
-          <span
-            style={{
-              fontSize: 14,
-              fontWeight: 600,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-          >
-            {pb.name}
-          </span>
-          <Badge color={pb.enabled ? theme.color.severity.ok : theme.color.textMuted}>
-            {pb.enabled ? "enabled" : "disabled"}
-          </Badge>
-        </div>
-        <div style={{ fontSize: 12, color: theme.color.textMuted }}>
-          <span style={{ fontWeight: 600 }}>Trigger:</span> {triggerSummary(pb)}
-        </div>
-        <div style={{ fontSize: 12, color: theme.color.textMuted }}>
-          <span style={{ fontWeight: 600 }}>Actions:</span> {actionSummary(pb)}
-        </div>
+    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default p-3">
+      <Checkbox aria-label={`Select ${pb.name}`} isSelected={selected} onChange={() => onToggleSelected(pb.id)} />
+      <div className={`min-w-0 flex-1 basis-56 ${pb.enabled ? "" : "opacity-60"}`}>
+        <div className="truncate text-body-medium text-text-primary">{pb.name}</div>
+        <div className="truncate text-body-2-regular text-text-tertiary">When: {triggerSummary(pb)}</div>
+        <div className="truncate text-body-2-regular text-text-tertiary">Then: {actionSummary(pb)}</div>
       </div>
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-        onClick={() => onEdit(pb)}
-      >
-        Edit
-      </OutlineButton>
-      <OutlineButton
-        type="button"
-        style={{
-          width: "auto",
-          padding: "6px 12px",
-          fontSize: 13,
-          color: theme.color.severity.critical,
-        }}
-        onClick={() => onDelete(pb)}
-      >
-        Delete
-      </OutlineButton>
-    </div>
+      <Switch aria-label={`${pb.name} enabled`} isSelected={pb.enabled} onChange={(on) => onToggleEnabled(pb, on)} />
+      <Dropdown>
+        <DropdownTrigger
+          aria-label={`Actions for ${pb.name}`}
+          className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-button-default bg-transparent text-text-primary hover:bg-background-secondary-hover"
+        >
+          <MoreHorizontal size={16} strokeWidth={1.6} aria-hidden="true" />
+        </DropdownTrigger>
+        <DropdownPopover
+          aria-label="Playbook actions"
+          placement="bottom end"
+          variant="compact"
+          className="bui-scope w-[160px]"
+        >
+          <DropdownGroup>
+            <DropdownItem onSelect={() => onEdit(pb)} className="text-text-primary">
+              Edit
+            </DropdownItem>
+            <DropdownItem onSelect={() => onDelete(pb)} className="text-status-rose-text">
+              Delete
+            </DropdownItem>
+          </DropdownGroup>
+        </DropdownPopover>
+      </Dropdown>
+    </li>
   );
 }
 
@@ -133,6 +106,16 @@ export default function AutomationTab() {
       const exists = prev.some((pb) => pb.id === saved.id);
       return exists ? prev.map((pb) => (pb.id === saved.id ? saved : pb)) : [saved, ...prev];
     });
+  }
+
+  async function toggleEnabled(pb, enabled) {
+    setError("");
+    try {
+      const updated = await updatePlaybook(pb.id, { enabled });
+      setPlaybooks((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    } catch {
+      setError("Could not update that playbook.");
+    }
   }
 
   async function performDelete(pb) {
@@ -175,117 +158,69 @@ export default function AutomationTab() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
+      <div className="flex max-w-4xl flex-col gap-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="tp-intel-skeleton" style={{ height: 68, borderRadius: theme.radius.md }} />
+          <Skeleton key={i} className="h-16 w-full rounded-xl" />
         ))}
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="flex max-w-4xl flex-col gap-5">
       <ErrorBanner>{error}</ErrorBanner>
 
-      {/* Callout about stub actions */}
-      <div
-        style={{
-          padding: theme.space[3],
-          marginBottom: theme.space[5],
-          background: "rgba(8,145,178,0.06)",
-          border: `1px solid ${theme.color.accent}`,
-          borderRadius: theme.radius.md,
-          fontSize: 12,
-          color: theme.color.textMuted,
-        }}
-      >
-        <strong style={{ color: theme.color.text }}>About stub actions:</strong> Block IP, disable account, and Slack
-        notify are logged but not executed this sprint. They will appear in Docker container logs with a{" "}
-        <code style={{ fontFamily: "monospace", color: theme.color.accent }}>[PLAYBOOK ACTION]</code> prefix so you can
-        verify they fire correctly.
-      </div>
+      <p className="m-0 text-body-regular text-text-secondary">
+        A playbook runs automatically when a log matches its trigger. Creating an incident is carried out; blocking an
+        IP, disabling an account and Slack notifications are only recorded in the server log for now.
+      </p>
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: theme.space[4],
-          gap: theme.space[3],
-        }}
-      >
-        <input
-          type="text"
-          placeholder="Search playbooks…"
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchField
+          className="min-w-[200px] flex-1 sm:max-w-xs"
+          aria-label="Search playbooks"
+          placeholder="Search playbooks"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="tp-field-input"
-          style={{ maxWidth: 260 }}
+          onChange={setQ}
         />
-        <PrimaryButton type="button" style={{ width: "auto" }} onClick={() => setModalPb(null)}>
-          + New playbook
-        </PrimaryButton>
+        <Button size="small" onClick={() => setModalPb(null)}>
+          New playbook
+        </Button>
       </div>
 
       {selected.size > 0 && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: theme.space[3],
-            padding: theme.space[3],
-            marginBottom: theme.space[4],
-            background: "rgba(8, 144, 177, 0.08)",
-            border: `1px solid ${theme.color.accent}`,
-            borderRadius: theme.radius.md,
-          }}
-        >
-          <span style={{ fontSize: 13 }}>{selected.size} selected</span>
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-            onClick={() => bulkSetEnabled(true)}
-          >
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default px-4 py-2.5">
+          <span className="text-body-medium text-text-primary">{selected.size} selected</span>
+          <Button variant="secondary" size="small" onClick={() => bulkSetEnabled(true)}>
             Enable
-          </OutlineButton>
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-            onClick={() => bulkSetEnabled(false)}
-          >
+          </Button>
+          <Button variant="secondary" size="small" onClick={() => bulkSetEnabled(false)}>
             Disable
-          </OutlineButton>
-          <OutlineButton
-            type="button"
-            style={{
-              width: "auto",
-              padding: "6px 12px",
-              fontSize: 13,
-              color: theme.color.severity.critical,
-            }}
-            onClick={bulkDelete}
-          >
+          </Button>
+          <Button variant="secondary" size="small" className="text-status-rose-text" onClick={bulkDelete}>
             Delete
-          </OutlineButton>
+          </Button>
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <div style={{ fontSize: 14, color: theme.color.textFaint }}>No playbooks match.</div>
+        <p className="m-0 text-body-regular text-text-tertiary">
+          {playbooks.length === 0 ? "No playbooks yet." : "No playbooks match."}
+        </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
-          {filtered.map((pb, idx) => (
+        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+          {filtered.map((pb) => (
             <PlaybookRow
               key={pb.id}
               playbook={pb}
               selected={selected.has(pb.id)}
               onToggleSelected={toggleSelected}
+              onToggleEnabled={toggleEnabled}
               onEdit={setModalPb}
               onDelete={setConfirmTarget}
-              delayMs={idx * 30}
             />
           ))}
-        </div>
+        </ul>
       )}
 
       <ConfirmModal
