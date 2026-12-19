@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
-import { theme } from "../../styles/theme";
+import { Check, FileText, ListChecks, Lock, Monitor } from "lucide-react";
 import { useSetupStatus } from "../../hooks/useSetupStatus";
-import { Button } from "./Button";
-import { ProgressBar } from "../charts/ProgressBar";
+import { Button } from "@/components/base/buttons/button";
+import { ProgressBar } from "@/components/base/progress/progress";
+import { Spinner } from "@/components/base/spinner/spinner";
 
 // Contextual headline for whichever setup step is still outstanding — e.g.
 // a page with an agent+source but no rule yet gets a different message than
@@ -29,340 +30,127 @@ const PENDING_HEADLINE = {
   },
 };
 
-function AgentIcon({ size = 20, color }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <path d="M9 7l5 5-5 5" stroke={color} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+const STEP_ICONS = { agent: Monitor, source: FileText, rule: ListChecks };
 
-function SourceIcon({ size = 20, color }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M6 3h9l4 4v14H6z" />
-      <path d="M15 3v4h4" />
-      <path d="M9 12h6M9 15.5h6M9 9h2" />
-    </svg>
-  );
-}
-
-function RuleIcon({ size = 20, color }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3a5 5 0 00-5 5v3.2c0 .5-.2 1-.6 1.4L5 14h14l-1.4-1.4a2 2 0 01-.6-1.4V8a5 5 0 00-5-5z" />
-      <path d="M9.5 17a2.5 2.5 0 005 0" />
-    </svg>
-  );
-}
-
-function CheckIcon({ size = 14, color }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <path d="M5 12.5l4.5 4.5L19 7" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function LockIcon({ size = 22, color }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke={color}
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V7a4 4 0 018 0v4" />
-    </svg>
-  );
-}
-
-const STEP_ICONS = { agent: AgentIcon, source: SourceIcon, rule: RuleIcon };
-
+// A step's icon, or a check once it is done.
 function StepIconBadge({ step }) {
-  const Icon = STEP_ICONS[step.key];
-  const tint = step.done ? theme.color.severity.ok : theme.color.accent;
+  const Icon = step.done ? Check : STEP_ICONS[step.key];
   return (
     <span
-      style={{
-        width: 38,
-        height: 38,
-        borderRadius: theme.radius.md,
-        flexShrink: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: `${tint}1F`,
-      }}
+      className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${
+        step.done
+          ? "bg-status-lime-background text-status-lime-text"
+          : "bg-status-cyan-background text-status-cyan-text"
+      }`}
     >
-      {step.done ? <CheckIcon size={16} color={tint} /> : <Icon size={20} color={tint} />}
+      <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
     </span>
   );
 }
 
-// The "home base" treatment — full checklist, progress bar, step icons.
-// Used on the Overview page, where setup actually happens (every step
-// links out to Settings from here).
+const PANEL = "bui-scope w-full rounded-2xl border border-border-table bg-background-secondary-default shadow-xl";
+
+// The full checklist, used on the Overview, where setup actually happens
+// (every step links out to Settings from here).
 function HeroPanel({ steps, headline, doneCount }) {
   return (
-    <div
-      className="tp-chart-in"
-      style={{
-        width: "100%",
-        maxWidth: 600,
-        maxHeight: "92%",
-        overflowY: "auto",
-        background: theme.color.surface,
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.lg,
-        boxShadow: "0 20px 60px rgba(0, 0, 0, 0.5)",
-        padding: theme.space[7],
-        boxSizing: "border-box",
-      }}
-    >
-      {/* Same real logo mark as TopBar.jsx — scaled up, not reinvented, so
-          this reads as the app's actual brand rather than a generic
-          decorative icon. */}
-      <img src="/tp-logo.png" alt="" width={48} height={48} style={{ marginBottom: theme.space[5] }} />
-
-      <div
-        style={{
-          fontSize: 12,
-          fontWeight: 600,
-          color: theme.color.accent,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          marginBottom: theme.space[2],
-        }}
-      >
-        Setup required
-      </div>
-      <h2 style={{ fontSize: 30, marginBottom: theme.space[2], letterSpacing: "-0.02em" }}>
-        {headline?.title || "Finish setting up"}
-      </h2>
-      <div style={{ fontSize: 15, color: theme.color.textMuted, marginBottom: theme.space[5] }}>
+    <div className={`${PANEL} max-h-[92%] max-w-xl overflow-y-auto p-6 sm:p-8`}>
+      <img src="/tp-logo.png" alt="" width={40} height={40} className="mb-4" />
+      <h2 className="m-0 text-title-2-semibold text-text-primary">{headline?.title || "Finish setting up"}</h2>
+      <p className="mt-1 mb-5 text-body-regular text-text-secondary">
         {headline?.subtitle || "Complete these steps and this page will start showing real data."}
-      </div>
+      </p>
 
-      <div style={{ display: "flex", alignItems: "center", gap: theme.space[3], marginBottom: theme.space[6] }}>
-        <div style={{ flex: 1 }}>
-          <ProgressBar pct={(doneCount / steps.length) * 100} height={7} />
-        </div>
-        <div style={{ fontSize: 13, fontWeight: 600, color: theme.color.textMuted, whiteSpace: "nowrap" }}>
-          {doneCount} of {steps.length} done
-        </div>
-      </div>
+      <ProgressBar
+        aria-label="Setup progress"
+        value={doneCount}
+        maxValue={steps.length}
+        valueLabel={`${doneCount} of ${steps.length} done`}
+        label="Setup"
+        showValueLabel
+        className="mb-5"
+      />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: theme.space[3] }}>
+      <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {steps.map((s) => (
-          <div
+          <li
             key={s.key}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: theme.space[4],
-              padding: theme.space[4],
-              borderRadius: theme.radius.md,
-              border: `1px solid ${s.done ? "transparent" : theme.color.border}`,
-              background: s.done ? "transparent" : theme.color.background,
-              opacity: s.done ? 0.55 : 1,
-            }}
+            className={`flex flex-wrap items-center gap-3 rounded-xl border p-3 ${
+              s.done ? "border-transparent opacity-60" : "border-border-table bg-background-primary-default"
+            }`}
           >
             <StepIconBadge step={s} />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 600, textDecoration: s.done ? "line-through" : "none" }}>
-                {s.label}
-              </div>
-              <div style={{ fontSize: 13, color: theme.color.textFaint, marginTop: 2 }}>{s.why}</div>
+            <div className="min-w-0 flex-1 basis-48">
+              <div className={`text-body-medium text-text-primary ${s.done ? "line-through" : ""}`}>{s.label}</div>
+              <div className="text-body-2-regular text-text-tertiary">{s.why}</div>
             </div>
             {!s.done && (
               <Link
                 to={s.to}
-                style={{
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: theme.color.accent,
-                  textDecoration: "none",
-                  whiteSpace: "nowrap",
-                }}
+                className="inline-flex min-h-8 items-center rounded-lg border border-border-button-default px-3 text-body-medium whitespace-nowrap text-text-primary no-underline hover:bg-background-secondary-hover"
               >
                 {s.cta} →
               </Link>
             )}
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
 
-// Shown while useSetupStatus's very first check is still in flight — before
-// this resolves, there's no way to know yet whether the page should render
-// live data or the locked panel, so blur+wait rather than either flashing
-// unblurred content for a moment or guessing. Only ever shows once, on
-// initial mount (useSetupStatus's `loading` never goes true again on later
-// polls — see its own comment), not on every 30s/focus recheck.
+// Shown while useSetupStatus's very first check is still in flight: before
+// it resolves there's no way to know whether the page should show live data
+// or the locked panel, so wait rather than flash the wrong one. Only on
+// initial mount, not on later polls.
 function LoadingPanel() {
   return (
-    <div
-      className="tp-chart-in"
-      style={{
-        width: "100%",
-        maxWidth: 360,
-        background: theme.color.surface,
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.lg,
-        boxShadow: "0 20px 60px rgba(0, 0, 0, 0.5)",
-        padding: theme.space[7],
-        boxSizing: "border-box",
-        textAlign: "center",
-      }}
-    >
-      <img
-        src="/tp-logo.png"
-        alt=""
-        width={48}
-        height={48}
-        style={{ display: "block", margin: "0 auto", marginBottom: theme.space[4] }}
-      />
-      <div style={{ fontSize: 19, fontWeight: 600, letterSpacing: "-0.01em", marginBottom: theme.space[5] }}>
-        <span style={{ color: theme.color.text }}>True</span>
-        <span style={{ color: theme.color.accent }}>Positive</span>
-      </div>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
-        <span
-          className="tp-pulse-dot"
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: theme.color.accent,
-            "--tp-pulse-color": theme.color.accent,
-          }}
-        />
-        <span style={{ fontSize: 14, color: theme.color.textMuted }}>Checking agent status, please wait…</span>
-      </div>
+    <div className={`${PANEL} flex max-w-xs items-center justify-center gap-3 p-6`}>
+      <Spinner size="sm" aria-label="Checking agent status" />
+      <span className="text-body-regular text-text-secondary">Checking agent status…</span>
     </div>
   );
 }
 
-// The lighter treatment for secondary pages (Logs/Alerts) — the full
-// checklist already lives on Overview, so this doesn't repeat it verbatim;
-// it just explains why the page is empty and points back to the one place
-// setup actually happens.
+// The lighter treatment for secondary pages (Logs/Alerts/...): the full
+// checklist lives on Overview, so this explains why the page is empty and
+// points back to the one place setup happens.
 function CompactPanel({ headline, doneCount, totalSteps }) {
   const navigate = useNavigate();
   return (
-    <div
-      className="tp-chart-in"
-      style={{
-        width: "100%",
-        maxWidth: 440,
-        background: theme.color.surface,
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.lg,
-        boxShadow: "0 20px 60px rgba(0, 0, 0, 0.5)",
-        padding: theme.space[7],
-        boxSizing: "border-box",
-        textAlign: "center",
-      }}
-    >
-      <div
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: "50%",
-          background: `${theme.color.accent}1F`,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          margin: "0 auto",
-          marginBottom: theme.space[4],
-        }}
-      >
-        <LockIcon size={24} color={theme.color.accent} />
-      </div>
-      <h3 style={{ fontSize: 21, marginBottom: theme.space[2] }}>{headline?.title || "Setup required"}</h3>
-      <div style={{ fontSize: 14, color: theme.color.textMuted, marginBottom: theme.space[6] }}>
+    <div className={`${PANEL} max-w-md p-6 text-center sm:p-8`}>
+      <span className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-status-cyan-background text-status-cyan-text">
+        <Lock size={22} strokeWidth={1.6} aria-hidden="true" />
+      </span>
+      <h3 className="m-0 text-headline-medium text-text-primary">{headline?.title || "Setup required"}</h3>
+      <p className="mt-1 mb-5 text-body-regular text-text-secondary">
         {headline?.subtitle || "This page will start showing real data once setup is complete."}
-      </div>
-      <Button size="lg" style={{ width: "100%" }} onClick={() => navigate("/app")}>
-        Finish setup on Overview →
+      </p>
+      <Button className="w-full" onClick={() => navigate("/app")}>
+        Finish setup on Overview
       </Button>
-      <div style={{ fontSize: 13, color: theme.color.textFaint, marginTop: theme.space[4] }}>
+      <p className="mt-3 mb-0 text-body-2-regular text-text-tertiary">
         {doneCount} of {totalSteps} steps done
-      </div>
+      </p>
     </div>
   );
 }
 
-// Not the same situation as the full-block panels above, deliberately —
-// per direct user feedback, once an org has genuinely finished setup
-// (agent deployed, source added, rule enabled — all real, at some point),
-// the agent later going offline shouldn't regress the page back to looking
-// like setup was never done. Whatever was already collected is still real
-// and worth seeing, so this is a plain top-of-page notice, not a blur+lock:
-// the page underneath stays fully visible and interactive.
+// Not the same situation as the full-block panels above, deliberately: once
+// an org has genuinely finished setup, the agent later going offline
+// shouldn't regress the page to looking like setup was never done. What was
+// already collected is still real, so this is a quiet notice, not a lock.
+// Orange, not red: agents being offline is a system state, and red is kept
+// for critical security alerts (same rule as the Overview's status line).
 function AgentOfflineBanner() {
   return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 14,
-        padding: "12px 18px",
-        margin: `${theme.space[7]}px ${theme.space[7]}px 0`,
-        background: "rgba(220, 38, 38, 0.08)",
-        border: `1px solid ${theme.color.severity.critical}`,
-        borderRadius: 8,
-        flexWrap: "wrap",
-      }}
-    >
-      <span
-        className="tp-pulse-dot"
-        style={{
-          width: 8,
-          height: 8,
-          borderRadius: "50%",
-          background: theme.color.severity.critical,
-          flexShrink: 0,
-          "--tp-pulse-color": theme.color.severity.critical,
-        }}
-      />
-      <span style={{ fontSize: 14, fontWeight: 600, color: theme.color.severity.critical, whiteSpace: "nowrap" }}>
-        Agent offline
+    <div className="bui-scope mx-4 mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border-table bg-background-secondary-default px-4 py-3 sm:mx-6">
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-status-orange-text" />
+      <span className="text-body-medium text-text-primary">Agent offline</span>
+      <span className="min-w-52 flex-1 text-body-2-regular text-text-secondary">
+        You&rsquo;re looking at data from its last connection. Relaunch the agent on its host to resume live collection.
       </span>
-      <span style={{ fontSize: 13, color: theme.color.textMuted, flex: 1, minWidth: 200 }}>
-        You&rsquo;re looking at data from its last connection — nothing new is coming in. Relaunch the agent on its host
-        to resume live collection.
-      </span>
-      <Link
-        to="/settings"
-        style={{ fontSize: 13, fontWeight: 600, color: theme.color.accent, textDecoration: "none", flexShrink: 0 }}
-      >
+      <Link to="/settings" className="shrink-0 text-body-2-medium text-accent-400 no-underline hover:text-accent-300">
         Settings →
       </Link>
     </div>
@@ -431,7 +219,7 @@ export function SetupLockOverlay({ children, variant = "hero", hideOfflineBanner
             alignItems: "center",
             justifyContent: "center",
             padding: 24,
-            background: "rgba(15, 18, 25, 0.5)",
+            background: "rgba(0, 0, 0, 0.45)",
           }}
         >
           {loading ? (

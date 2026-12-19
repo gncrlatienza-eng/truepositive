@@ -18,6 +18,7 @@
     "chart.js": "^4.5.1",
     "d3-geo": "^3.1.1",
     "lucide-react": "^1.31.0",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-chartjs-2": "^5.3.1",
