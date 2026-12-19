@@ -1,23 +1,31 @@
 import { useEffect, useState } from "react";
+import { MoreHorizontal } from "lucide-react";
 import { theme } from "../../styles/theme";
-import { OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
 import { deleteAgent, listAgents, setPrimaryAgent } from "../../api/agents";
 import { useScope } from "../../context/ScopeContext";
 import { deleteSource, listSources, updateSource } from "../../api/sources";
 import AgentCredentialsCard from "../agents/AgentCredentialsCard";
 import DeployRelayChildModal from "../agents/DeployRelayChildModal";
-import { Badge } from "../common/Badge";
 import ConfirmModal from "../common/ConfirmModal";
 import ConnectSourceModal from "./ConnectSourceModal";
 import DeployAgentModal from "./DeployAgentModal";
 import SourceDetailModal from "./SourceDetailModal";
 import { computeSourceHealth, HEALTH_COLOR_HEX } from "../../utils/sourceHealth";
-import { useDelayedHover } from "../../hooks/useDelayedHover";
+import { Button } from "@/components/base/buttons/button";
+import { Chip } from "@/components/base/badges/chip";
+import {
+  Dropdown,
+  DropdownGroup,
+  DropdownItem,
+  DropdownPopover,
+  DropdownTrigger,
+} from "@/components/base/dropdown/dropdown";
+import { Skeleton } from "@/components/base/skeleton/skeleton";
 
-const AGENT_STATUS_COLOR = {
-  connected: theme.color.severity.ok,
-  pending: theme.color.severity.medium,
-  disconnected: theme.color.severity.critical,
+const AGENT_DOT = {
+  connected: "bg-status-lime-text",
+  pending: "bg-status-yellow-text",
+  disconnected: "bg-status-orange-text",
 };
 
 function relativeTime(iso) {
@@ -28,11 +36,10 @@ function relativeTime(iso) {
   return `${Math.floor(seconds / 3600)}h ago`;
 }
 
-// A pending agent's enrollment_key stays visible (Agent.enrollment_key,
-// backend-decrypted) for the same 24h window enrollment_expires_at already
-// tracked — computed from the timestamp directly rather than just trusting
-// enrollment_key's presence, so a still-open tab flips to "expired" live
-// instead of waiting on a refetch.
+// A pending agent's enrollment_key stays visible (backend-decrypted) for the
+// same 24h window enrollment_expires_at tracks. It is computed from the
+// timestamp, not from the key's presence, so a tab left open flips to
+// "expired" without a refetch.
 function isEnrollmentExpired(agent) {
   return (
     agent.status === "pending" &&
@@ -41,166 +48,131 @@ function isEnrollmentExpired(agent) {
   );
 }
 
-function StatusDot({ color }) {
-  return <span style={{ width: 8, height: 8, borderRadius: "50%", background: color, flexShrink: 0 }} />;
-}
+const MENU_TRIGGER =
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-button-default bg-transparent text-text-primary hover:bg-background-secondary-hover";
 
-function RowSkeleton({ height = 58 }) {
-  return <div className="tp-intel-skeleton" style={{ height, borderRadius: theme.radius.md }} />;
-}
-
-function AgentRow({ agent: a, delayMs, onSetPrimary, onDelete }) {
-  const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
-  const expired = isEnrollmentExpired(a);
-  const showCredentials = a.status === "pending" && !expired && !!a.enrollment_key;
+function RowMenu({ label, children }) {
   return (
-    <div
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      className={["tp-intel-card-in", hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
-      style={{
-        animationDelay: `${delayMs}ms`,
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.md,
-        background: theme.color.surface,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: theme.space[3],
-          padding: theme.space[3],
-        }}
-      >
-        <StatusDot color={AGENT_STATUS_COLOR[a.status]} />
-        <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-          <div
-            style={{ fontSize: 14, fontWeight: 600, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}
-          >
-            {a.name} {a.hostname && <span style={{ color: theme.color.textMuted }}>· {a.hostname}</span>}
-            {a.is_primary && <Badge color={theme.color.accent}>Primary</Badge>}
-            {a.is_relay_child && <Badge color={theme.color.textMuted}>Relay child</Badge>}
-          </div>
-          <div
-            style={{
-              fontSize: 12,
-              color: expired ? theme.color.severity.critical : theme.color.textFaint,
-            }}
-          >
-            {expired
-              ? "Enrollment expired — deploy a new agent"
-              : `${a.status} · last seen ${relativeTime(a.last_seen_at)}`}
-          </div>
-        </div>
-        {!a.is_primary && !a.is_relay_child && (
-          <OutlineButton
-            type="button"
-            style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-            onClick={() => onSetPrimary(a)}
-          >
-            Mark as primary
-          </OutlineButton>
-        )}
-        <OutlineButton
-          type="button"
-          style={{
-            width: "auto",
-            padding: "6px 12px",
-            fontSize: 13,
-            color: theme.color.severity.critical,
-          }}
-          onClick={() => onDelete(a)}
-        >
-          Delete
-        </OutlineButton>
-      </div>
-      {showCredentials && (
-        <div style={{ borderTop: `1px solid ${theme.color.border}`, padding: theme.space[4] }}>
-          <AgentCredentialsCard agent={a} enrollmentKey={a.enrollment_key} platform={a.platform} embedded />
-        </div>
-      )}
-    </div>
+    <Dropdown>
+      <DropdownTrigger aria-label={label} className={MENU_TRIGGER}>
+        <MoreHorizontal size={16} strokeWidth={1.6} aria-hidden="true" />
+      </DropdownTrigger>
+      <DropdownPopover aria-label={label} placement="bottom end" variant="compact" className="bui-scope w-[190px]">
+        <DropdownGroup>{children}</DropdownGroup>
+      </DropdownPopover>
+    </Dropdown>
   );
 }
 
-function SourceRow({ source: s, agents, delayMs, onOpenDetail, onTogglePause, onEdit, onDelete }) {
-  const { hovered, onMouseEnter, onMouseLeave } = useDelayedHover();
+// Presses on controls inside a clickable row must not open the row.
+const stopRowPress = {
+  onClick: (e) => e.stopPropagation(),
+  onKeyDown: (e) => e.stopPropagation(),
+};
+
+function AgentRow({ agent: a, onSetPrimary, onDelete }) {
+  const expired = isEnrollmentExpired(a);
+  const showCredentials = a.status === "pending" && !expired && !!a.enrollment_key;
+  return (
+    <li className="rounded-xl border border-border-table bg-background-secondary-default">
+      <div className="flex flex-wrap items-center gap-3 p-3">
+        <span
+          aria-hidden="true"
+          className={`size-2 shrink-0 rounded-full ${AGENT_DOT[a.status] ?? "bg-text-tertiary"}`}
+        />
+        <div className="min-w-0 flex-1 basis-48">
+          <div className="flex flex-wrap items-center gap-2 text-body-medium text-text-primary">
+            <span className="truncate">{a.name}</span>
+            {a.hostname && <span className="truncate text-text-secondary">{a.hostname}</span>}
+            {a.is_primary && (
+              <Chip variant="bold" color="cyan">
+                Primary
+              </Chip>
+            )}
+            {a.is_relay_child && (
+              <Chip variant="bold" color="neutral">
+                Relay child
+              </Chip>
+            )}
+          </div>
+          <div className={`text-body-2-regular ${expired ? "text-status-rose-text" : "text-text-tertiary"}`}>
+            {expired
+              ? "Enrollment expired. Deploy a new agent."
+              : `${a.status} · last seen ${relativeTime(a.last_seen_at)}`}
+          </div>
+        </div>
+        <RowMenu label={`Actions for ${a.name}`}>
+          {!a.is_primary && !a.is_relay_child && (
+            <DropdownItem onSelect={() => onSetPrimary(a)} className="text-text-primary">
+              Mark as primary
+            </DropdownItem>
+          )}
+          <DropdownItem onSelect={() => onDelete(a)} className="text-status-rose-text">
+            Delete
+          </DropdownItem>
+        </RowMenu>
+      </div>
+      {showCredentials && (
+        <div className="border-t border-border-table p-4">
+          <AgentCredentialsCard agent={a} enrollmentKey={a.enrollment_key} platform={a.platform} embedded />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function SourceRow({ source: s, agents, onOpenDetail, onTogglePause, onEdit, onDelete }) {
   const health = computeSourceHealth(s, agents);
   const colorKey = HEALTH_COLOR_HEX[health.color];
   const dotColor = colorKey ? theme.color.severity[colorKey] : theme.color.textFaint;
   return (
-    <div
+    <li
+      role="button"
+      tabIndex={0}
       onClick={() => onOpenDetail(s)}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
-      title={`${health.label} — click for details`}
-      className={["tp-intel-card-in", hovered && "tp-hover-glow"].filter(Boolean).join(" ")}
-      style={{
-        animationDelay: `${delayMs}ms`,
-        display: "flex",
-        flexWrap: "wrap",
-        alignItems: "center",
-        gap: theme.space[3],
-        padding: theme.space[4],
-        border: `1px solid ${theme.color.border}`,
-        borderRadius: theme.radius.md,
-        background: theme.color.surface,
-        cursor: "pointer",
-      }}
+      onKeyDown={(e) => e.key === "Enter" && onOpenDetail(s)}
+      title={`${health.label}. Click for details.`}
+      className="flex cursor-pointer flex-wrap items-center gap-3 rounded-xl border border-border-table bg-background-secondary-default p-3 outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
     >
-      <StatusDot color={dotColor} />
-      <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{s.name}</div>
-        <div style={{ fontSize: 13, color: theme.color.textFaint, fontFamily: theme.font.mono }}>
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: dotColor }} />
+      <div className="min-w-0 flex-1 basis-48">
+        <div className="truncate text-body-medium text-text-primary">{s.name}</div>
+        <div className="truncate font-mono text-body-2-regular text-text-tertiary">
           {s.type === "local" ? s.path || "local" : `${s.protocol}://${s.host}:${s.port}`}
         </div>
       </div>
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onTogglePause(s);
-        }}
-      >
-        {s.status === "active" ? "Pause" : "Resume"}
-      </OutlineButton>
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13 }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onEdit(s);
-        }}
-      >
-        Edit
-      </OutlineButton>
-      <OutlineButton
-        type="button"
-        style={{ width: "auto", padding: "6px 12px", fontSize: 13, color: theme.color.severity.critical }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete(s);
-        }}
-      >
-        Delete
-      </OutlineButton>
+      <span className="flex items-center gap-2" {...stopRowPress}>
+        <Button variant="secondary" size="small" onClick={() => onTogglePause(s)}>
+          {s.status === "active" ? "Pause" : "Resume"}
+        </Button>
+        <RowMenu label={`Actions for ${s.name}`}>
+          <DropdownItem onSelect={() => onEdit(s)} className="text-text-primary">
+            Edit
+          </DropdownItem>
+          <DropdownItem onSelect={() => onDelete(s)} className="text-status-rose-text">
+            Delete
+          </DropdownItem>
+        </RowMenu>
+      </span>
+    </li>
+  );
+}
+
+function SectionHeader({ title, children }) {
+  return (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      <h2 className="m-0 text-headline-medium text-text-primary">{title}</h2>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
 }
 
 export default function SourcesTab() {
-  // This tab keeps its own local `agents`/`sources` state (below) rather
-  // than reading agents straight off ScopeContext, since it needs richer
-  // per-agent fields (enrollment_key, enrollment_expires_at) that ScopeContext
-  // has no reason to carry. But is_primary/deleted/created here all affect
-  // what the Scope Switcher shows (it gates entirely on "does a hub exist"),
-  // so every mutation below also calls the shared refreshAgents -- without
-  // it, ScopeContext's own agent list only happens to catch up once
-  // something unrelated calls it, and the switcher stays absent right after
-  // the exact action (marking primary) that should make it appear.
+  // This tab keeps its own `agents`/`sources` state rather than reading agents
+  // off ScopeContext, since it needs richer per-agent fields (enrollment_key,
+  // enrollment_expires_at). But is_primary/deleted/created all affect the
+  // top-bar machine picker (it gates on "does a hub exist"), so every
+  // mutation below also calls the shared refreshAgents.
   const { refreshAgents: refreshScopeAgents } = useScope();
   const [agents, setAgents] = useState([]);
   const [sources, setSources] = useState([]);
@@ -208,7 +180,7 @@ export default function SourcesTab() {
   const [error, setError] = useState("");
   const [modalSource, setModalSource] = useState(undefined); // undefined = closed, null = create, object = edit
   const [confirmTarget, setConfirmTarget] = useState(null); // { type: "agent" | "source", item }
-  const [detailSource, setDetailSource] = useState(null); // source whose container was clicked, for the health detail modal
+  const [detailSource, setDetailSource] = useState(null);
   const [deployOpen, setDeployOpen] = useState(false);
   const [deployRelayOpen, setDeployRelayOpen] = useState(false);
 
@@ -262,9 +234,8 @@ export default function SourcesTab() {
     setError("");
     try {
       const updated = await setPrimaryAgent(agent.id);
-      // Only one agent is primary at a time — reflect that unset locally
-      // too, rather than waiting on a refetch, same immediacy as the other
-      // list mutations in this file.
+      // Only one agent is primary at a time: reflect that locally rather than
+      // waiting on a refetch.
       setAgents((prev) => prev.map((a) => ({ ...a, is_primary: a.id === updated.id })));
       refreshScopeAgents();
     } catch {
@@ -287,115 +258,77 @@ export default function SourcesTab() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", flexWrap: "wrap", gap: theme.space[6] }}>
-        <div style={{ flex: "1 1 480px", minWidth: 0, display: "flex", flexDirection: "column", gap: theme.space[2] }}>
-          <RowSkeleton />
-          <RowSkeleton />
-        </div>
+      <div className="flex max-w-4xl flex-col gap-3">
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-xl" />
       </div>
     );
   }
 
   return (
-    <div>
-      <ErrorBanner>{error}</ErrorBanner>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: theme.space[6], alignItems: "flex-start" }}>
-        <div style={{ flex: "1 1 480px", minWidth: 0 }}>
-          <div style={{ marginBottom: theme.space[6] }}>
-            <h3 style={{ fontSize: 16, margin: 0, marginBottom: theme.space[3] }}>Agents</h3>
-            {agents.length === 0 ? (
-              <div style={{ fontSize: 14, color: theme.color.textFaint }}>
-                No agents yet — get credentials and install one on the right.
-              </div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: theme.space[2] }}>
-                {agents.map((a, idx) => (
-                  <AgentRow
-                    key={a.id}
-                    agent={a}
-                    delayMs={idx * 30}
-                    onSetPrimary={performSetPrimary}
-                    onDelete={(agent) => setConfirmTarget({ type: "agent", item: agent })}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: theme.space[4],
-            }}
-          >
-            <h3 style={{ fontSize: 16, margin: 0 }}>Data sources</h3>
-            <PrimaryButton type="button" style={{ width: "auto" }} onClick={() => setModalSource(null)}>
-              + Connect data source
-            </PrimaryButton>
-          </div>
-
-          {sources.length === 0 ? (
-            <div style={{ fontSize: 14, color: theme.color.textFaint }}>No sources configured yet.</div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: theme.space[3] }}>
-              {sources.map((s, idx) => (
-                <SourceRow
-                  key={s.id}
-                  source={s}
-                  agents={agents}
-                  delayMs={idx * 30}
-                  onOpenDetail={setDetailSource}
-                  onTogglePause={togglePause}
-                  onEdit={setModalSource}
-                  onDelete={(source) => setConfirmTarget({ type: "source", item: source })}
-                />
-              ))}
-            </div>
-          )}
+    <div className="flex max-w-4xl flex-col gap-8">
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-status-rose-text/40 bg-status-rose-background px-3 py-2.5 text-body-regular text-status-rose-text"
+        >
+          {error}
         </div>
+      )}
 
-        <div style={{ flex: "1 1 320px", maxWidth: 360, minWidth: 300, position: "sticky", top: theme.space[4] }}>
-          <div
-            style={{
-              border: `1px solid ${theme.color.border}`,
-              borderRadius: theme.radius.lg,
-              padding: theme.space[5],
-            }}
-          >
-            <h3 style={{ fontSize: 16, margin: 0, marginBottom: theme.space[2] }}>Install an agent</h3>
-            <p style={{ fontSize: 13, color: theme.color.textFaint, marginTop: 0, marginBottom: theme.space[4] }}>
-              Generate credentials and install the agent on the host you want to monitor.
-            </p>
-            <PrimaryButton type="button" style={{ width: "auto" }} onClick={() => setDeployOpen(true)}>
-              + Deploy an agent
-            </PrimaryButton>
-          </div>
-
+      <section>
+        <SectionHeader title="Agents">
           {hub && (
-            <div
-              style={{
-                border: `1px solid ${theme.color.border}`,
-                borderRadius: theme.radius.lg,
-                padding: theme.space[5],
-                marginTop: theme.space[4],
-              }}
-            >
-              <h3 style={{ fontSize: 16, margin: 0, marginBottom: theme.space[2] }}>
-                Deploy a device under {hub.name}
-              </h3>
-              <p style={{ fontSize: 13, color: theme.color.textFaint, marginTop: 0, marginBottom: theme.space[4] }}>
-                Route another device&apos;s logs through {hub.name} instead of connecting it to the server directly.
-              </p>
-              <OutlineButton type="button" style={{ width: "auto" }} onClick={() => setDeployRelayOpen(true)}>
-                + Deploy a device under the hub
-              </OutlineButton>
-            </div>
+            <Button variant="secondary" size="small" onClick={() => setDeployRelayOpen(true)}>
+              Deploy a device under {hub.name}
+            </Button>
           )}
-        </div>
-      </div>
+          <Button size="small" onClick={() => setDeployOpen(true)}>
+            Deploy an agent
+          </Button>
+        </SectionHeader>
+        {agents.length === 0 ? (
+          <p className="m-0 text-body-regular text-text-secondary">
+            No agents yet. Deploy one to generate credentials and install it on the host you want to monitor.
+          </p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {agents.map((a) => (
+              <AgentRow
+                key={a.id}
+                agent={a}
+                onSetPrimary={performSetPrimary}
+                onDelete={(agent) => setConfirmTarget({ type: "agent", item: agent })}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <SectionHeader title="Data sources">
+          <Button size="small" onClick={() => setModalSource(null)}>
+            Connect data source
+          </Button>
+        </SectionHeader>
+        {sources.length === 0 ? (
+          <p className="m-0 text-body-regular text-text-secondary">No sources configured yet.</p>
+        ) : (
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
+            {sources.map((s) => (
+              <SourceRow
+                key={s.id}
+                source={s}
+                agents={agents}
+                onOpenDetail={setDetailSource}
+                onTogglePause={togglePause}
+                onEdit={setModalSource}
+                onDelete={(source) => setConfirmTarget({ type: "source", item: source })}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <ConfirmModal
         open={!!confirmTarget}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { theme } from "../../styles/theme";
-import { Field, Select, TextInput, OutlineButton, PrimaryButton, ErrorBanner } from "../auth/fields";
+import { Field, Select, TextInput, ErrorBanner } from "../auth/fields";
+import { Button } from "@/components/base/buttons/button";
+import { SegmentedControl, SegmentedControlItem } from "@/components/base/segmented-control/segmented-control";
 import Modal from "../common/Modal";
 import { createSource, updateSource } from "../../api/sources";
 import LocalSourcePicker from "./LocalSourcePicker";
@@ -149,28 +150,19 @@ export default function ConnectSourceModal({ open, onClose, onSaved, agents, sou
           </Field>
         )}
 
-        <div style={{ display: "flex", gap: theme.space[3], marginBottom: theme.space[4] }}>
-          {["local", "remote"].map((m) => (
-            <button
-              key={m}
-              type="button"
-              disabled={isEdit}
-              onClick={() => set("mode", m)}
-              style={{
-                flex: 1,
-                padding: "10px 16px",
-                borderRadius: 999,
-                border: `1px solid ${form.mode === m ? theme.color.accent : theme.color.border}`,
-                background: form.mode === m ? "rgba(8, 144, 177, 0.1)" : "transparent",
-                color: theme.color.text,
-                cursor: isEdit ? "default" : "pointer",
-                fontSize: 14,
-                fontWeight: 600,
-              }}
-            >
-              {m === "local" ? "Local" : "Remote"}
-            </button>
-          ))}
+        <div className="mb-4">
+          <SegmentedControl
+            aria-label="Source location"
+            isDisabled={isEdit}
+            selectedKeys={[form.mode]}
+            onSelectionChange={(keys) => {
+              const next = [...keys][0];
+              if (next) set("mode", String(next));
+            }}
+          >
+            <SegmentedControlItem id="local">Local</SegmentedControlItem>
+            <SegmentedControlItem id="remote">Remote</SegmentedControlItem>
+          </SegmentedControl>
         </div>
 
         {form.mode === "local" ? (
@@ -217,10 +209,10 @@ export default function ConnectSourceModal({ open, onClose, onSaved, agents, sou
                 <Select value={form.protocol} onChange={(e) => set("protocol", e.target.value)}>
                   <option value="ssh">SSH</option>
                   <option value="winrm" disabled>
-                    WinRM — coming soon
+                    WinRM (coming soon)
                   </option>
                   <option value="syslog" disabled>
-                    Syslog — coming soon
+                    Syslog (coming soon)
                   </option>
                 </Select>
               </Field>
@@ -248,7 +240,7 @@ export default function ConnectSourceModal({ open, onClose, onSaved, agents, sou
                   <option value="ssh_key">SSH private key</option>
                   <option value="password">Password</option>
                   <option value="kerberos" disabled>
-                    Kerberos — coming soon
+                    Kerberos (coming soon)
                   </option>
                 </Select>
               </Field>
@@ -262,19 +254,18 @@ export default function ConnectSourceModal({ open, onClose, onSaved, agents, sou
                 />
               </Field>
             </div>
-            <div style={{ fontSize: 13, color: theme.color.textFaint, margin: `${theme.space[3]}px 0` }}>
-              Credentials are encrypted at rest. Connection testing arrives with the real collector in a later sprint.
-            </div>
+            <p className="my-3 text-body-2-regular text-text-tertiary">
+              Credentials are encrypted at rest. Connection testing isn&apos;t available yet.
+            </p>
           </>
         )}
 
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: theme.space[3], marginTop: theme.space[5] }}>
-          <OutlineButton type="button" style={{ width: "auto" }} onClick={onClose}>
+        <div className="mt-5 flex justify-end gap-3">
+          <Button variant="secondary" onClick={onClose}>
             Cancel
-          </OutlineButton>
-          <PrimaryButton
+          </Button>
+          <Button
             type="submit"
-            style={{ width: "auto" }}
             disabled={submitting || (!isEdit && form.mode === "local" && localSources.length === 0)}
           >
             {submitting
@@ -284,7 +275,7 @@ export default function ConnectSourceModal({ open, onClose, onSaved, agents, sou
                 : form.mode === "local" && localSources.length > 1
                   ? "Connect sources"
                   : "Connect source"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
     </Modal>
