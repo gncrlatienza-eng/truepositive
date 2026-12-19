@@ -58,7 +58,7 @@ function EnvironmentHits({ hits, onLookup }) {
 
 function TopRisk({ indicators, onLookup }) {
   return (
-    <OverviewCard title="Highest-risk indicators">
+    <OverviewCard title="Highest-risk indicators" className="h-full">
       {indicators.length === 0 ? (
         <ListSkeleton />
       ) : (
@@ -94,7 +94,7 @@ function TopRisk({ indicators, onLookup }) {
 function Categories({ counts }) {
   const max = Math.max(1, ...counts.map((c) => c.count));
   return (
-    <OverviewCard title="Indicator categories">
+    <OverviewCard title="Indicator categories" className="h-full">
       {counts.length === 0 ? (
         <ListSkeleton rows={4} />
       ) : (
@@ -243,16 +243,14 @@ export default function IntelDashboard({ onLookup, onFeedCounts }) {
   )
     .map(([category, count]) => ({ category, count }))
     .sort((a, b) => b.count - a.count);
-  const topRisk = [...feed].sort((a, b) => b.score - a.score).slice(0, 8);
+  const topRisk = [...feed].sort((a, b) => b.score - a.score).slice(0, 6);
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <EnvironmentHits hits={hits} onLookup={onLookup} />
-        <div className="flex flex-col gap-4">
-          <TopRisk indicators={topRisk} onLookup={onLookup} />
-          <Categories counts={categoryCounts} />
-        </div>
+      <EnvironmentHits hits={hits} onLookup={onLookup} />
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <TopRisk indicators={topRisk} onLookup={onLookup} />
+        <Categories counts={categoryCounts} />
       </div>
       <MitreCoverage />
     </div>

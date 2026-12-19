@@ -75,29 +75,20 @@ function NavItem({ item, collapsed, touch, criticalCount, onNavigate }) {
   );
 }
 
-// The grouped destinations, shared by the desktop rail and the phone drawer.
-// Group names show only while expanded; a collapsed rail separates groups
-// with a hairline instead.
+// The destinations as one flat list, shared by the desktop rail and the phone
+// drawer. Settings sits right under it, past a divider.
 export function NavList({ collapsed = false, touch = false, criticalCount, onNavigate, withSettings = false }) {
   const itemProps = { collapsed, touch, criticalCount, onNavigate };
   return (
-    <nav aria-label="Main" className="flex flex-col gap-4">
-      {NAV_GROUPS.map((group, i) => (
-        <div key={group.label} className="flex flex-col gap-1">
-          {collapsed ? (
-            i > 0 && <div aria-hidden="true" className="mx-2 mb-1 h-px bg-separator-border" />
-          ) : (
-            <span className="px-3 pb-1 text-caption-1-medium text-text-tertiary">{group.label}</span>
-          )}
-          {group.items.map((item) => (
-            <NavItem key={item.to} item={item} {...itemProps} />
-          ))}
-        </div>
+    <nav aria-label="Main" className="flex flex-col gap-1">
+      {NAV_GROUPS.flatMap((group) => group.items).map((item) => (
+        <NavItem key={item.to} item={item} {...itemProps} />
       ))}
       {withSettings && (
-        <div className="flex flex-col gap-1 border-t border-separator-border pt-3">
+        <>
+          <div aria-hidden="true" className="my-2 h-px bg-separator-border" />
           <NavItem item={SETTINGS_ITEM} {...itemProps} />
-        </div>
+        </>
       )}
     </nav>
   );
@@ -123,28 +114,22 @@ export default function Sidebar({ railW, collapsed, canToggle, criticalCount, on
         overflowY: "auto",
       }}
     >
-      <NavList collapsed={collapsed} criticalCount={criticalCount} />
-
-      <div className="mt-auto flex flex-col gap-2 pt-4">
-        <div className="border-t border-separator-border pt-3">
-          <NavItem item={SETTINGS_ITEM} collapsed={collapsed} criticalCount={criticalCount} />
-        </div>
-        {canToggle && (
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border-button-default bg-transparent px-1 py-2.5 text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
-          >
-            {collapsed ? (
-              <PanelLeftOpen size={18} strokeWidth={ICON_STROKE} aria-hidden="true" />
-            ) : (
-              <PanelLeftClose size={18} strokeWidth={ICON_STROKE} aria-hidden="true" />
-            )}
-          </button>
-        )}
-      </div>
+      {canToggle && (
+        <button
+          type="button"
+          onClick={onToggleSidebar}
+          title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className={`mb-3 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-text-secondary outline-none hover:bg-background-secondary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring ${collapsed ? "self-center" : "self-end"}`}
+        >
+          {collapsed ? (
+            <PanelLeftOpen size={18} strokeWidth={ICON_STROKE} aria-hidden="true" />
+          ) : (
+            <PanelLeftClose size={18} strokeWidth={ICON_STROKE} aria-hidden="true" />
+          )}
+        </button>
+      )}
+      <NavList collapsed={collapsed} criticalCount={criticalCount} withSettings />
     </div>
   );
 }
